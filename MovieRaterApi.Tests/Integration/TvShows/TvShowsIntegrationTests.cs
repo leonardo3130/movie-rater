@@ -223,6 +223,13 @@ public class TvShowsIntegrationTests : IAsyncLifetime
                     [
                         new TmdbTvSeasonSummary
                         {
+                            Id = 3577,
+                            Name = "Specials",
+                            SeasonNumber = 0,
+                            EpisodeCount = 0,
+                        },
+                        new TmdbTvSeasonSummary
+                        {
                             Id = 3578,
                             SeasonNumber = 1,
                             EpisodeCount = 7,

@@ -230,7 +230,10 @@ function SeasonCard({
   index: number
 }) {
   const { t } = useI18n()
-  const seasonLabel = t('tv.details.seasonNumber', { number: season.seasonNumber })
+  const seasonLabel =
+    season.seasonNumber === 0
+      ? t('tv.details.specials')
+      : t('tv.details.seasonNumber', { number: season.seasonNumber })
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}

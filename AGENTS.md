@@ -391,7 +391,8 @@ Future flags may include
 - TV genres
 
 Series are cached with their genres. Seasons and episodes are cached when
-visited. `TvSeries.Runtime` is intentionally left unset (runtimes live per
+visited. TMDB's season 0 ("Specials") is omitted from series details when it has
+no episodes. `TvSeries.Runtime` is intentionally left unset (runtimes live per
 episode). Genres live only on the series row; Dashboard genre stats resolve
 watched seasons/episodes up to their series.
 

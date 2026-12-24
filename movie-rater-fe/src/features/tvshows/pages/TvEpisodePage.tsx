@@ -76,7 +76,9 @@ export function TvEpisodePage() {
             to={`/tv/${episode.seriesTmdbId}/season/${episode.seasonNumber}`}
             className="hover:text-foreground transition-colors"
           >
-            {t('tv.episode.season', { number: episode.seasonNumber })}
+            {episode.seasonNumber === 0
+              ? t('tv.episode.specials')
+              : t('tv.episode.season', { number: episode.seasonNumber })}
           </Link>
         </div>
 

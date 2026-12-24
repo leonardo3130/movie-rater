@@ -271,6 +271,7 @@ export const en = {
       lastAirDate: 'Last air date: {date}',
       seasons: 'Seasons',
       seasonNumber: 'Season {number}',
+      specials: 'Specials',
     },
     ratings: {
       heading: 'Series ratings',
@@ -299,6 +300,7 @@ export const en = {
       notFound: 'Episode not found',
       seriesFallback: 'Series',
       season: 'Season {number}',
+      specials: 'Specials',
     },
     card: {
       addToFavorites: 'Add to favorites',
