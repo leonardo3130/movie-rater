@@ -55,17 +55,19 @@ public class DashboardServiceTests
     }
 
     [Fact]
-    public async Task GetDashboardAsync_ReturnsHighestRatedSeries_FromGroupMembersOnly()
+    public async Task GetDashboardAsync_ReturnsHighestRatedSeries_FromThatGroupOnly()
     {
         var ids = SeedGroupWithUsers(2, "member");
-        var strangerId = Guid.NewGuid();
-        SeedUser(strangerId, "stranger");
+        var otherGroupId = Guid.NewGuid();
+        SeedGroup(otherGroupId);
+        SeedUserGroup(otherGroupId, ids[1]);
         var goodId = SeedSeries(1396, "Good", []);
         var weakId = SeedSeries(1399, "Weak", []);
-        SeedSeriesRating(goodId, ids[1], 9);
-        SeedSeriesRating(goodId, ids[2], 8);
-        SeedSeriesRating(weakId, ids[1], 5);
-        SeedSeriesRating(weakId, strangerId, 10);
+        SeedSeriesRating(goodId, ids[1], 9, ids[0]);
+        SeedSeriesRating(goodId, ids[2], 8, ids[0]);
+        SeedSeriesRating(weakId, ids[1], 5, ids[0]);
+        SeedSeriesRating(weakId, ids[1], 10, otherGroupId);
+        SeedSeriesRating(weakId, ids[2], 10, null);
 
         var group = await _sut.GetDashboardAsync(ids[1], ids[0]);
         var personal = await _sut.GetDashboardAsync(ids[2], null);
@@ -73,7 +75,7 @@ public class DashboardServiceTests
         group.HighestRatedSeries!.Title.Should().Be("Good");
         group.HighestRatedSeries.TmdbId.Should().Be(1396);
         group.HighestRatedSeries.AverageRating.Should().Be(8.5);
-        personal.HighestRatedSeries!.AverageRating.Should().Be(8);
+        personal.HighestRatedSeries!.Title.Should().Be("Weak");
     }
 
     [Fact]
@@ -81,8 +83,8 @@ public class DashboardServiceTests
     {
         var ids = SeedGroupWithUsers(2, "member");
         var seriesId = SeedSeries(1396, "Series", ["Drama"]);
-        SeedSeriesRating(seriesId, ids[1], 10);
-        SeedSeriesRating(seriesId, ids[2], 2);
+        SeedSeriesRating(seriesId, ids[1], 10, ids[0]);
+        SeedSeriesRating(seriesId, ids[2], 2, ids[0]);
 
         var result = await _sut.GetDashboardAsync(ids[1], ids[0]);
 
@@ -507,13 +509,14 @@ public class DashboardServiceTests
         return id;
     }
 
-    private void SeedSeriesRating(Guid seriesId, Guid userId, int ratingValue)
+    private void SeedSeriesRating(Guid seriesId, Guid userId, int ratingValue, Guid? groupId)
     {
         _db.MediaRatings.Add(
             new MediaRating
             {
                 Id = Guid.NewGuid(),
                 MediaId = seriesId,
+                GroupId = groupId,
                 UserId = userId,
                 RatingValue = ratingValue,
                 CreatedAt = DateTime.UtcNow,

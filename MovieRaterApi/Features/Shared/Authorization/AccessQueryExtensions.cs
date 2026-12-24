@@ -24,8 +24,8 @@ public static class AccessQueryExtensions
         );
 
     /// <summary>
-    /// A media rating belongs to no group: it is visible to its author and to everyone who
-    /// shares at least one group with them.
+    /// A media rating is visible to its author and, when it belongs to a group, to every
+    /// member of that group. Personal ratings (no group) are visible to the author only.
     /// </summary>
     public static IQueryable<MediaRating> VisibleTo(
         this IQueryable<MediaRating> ratings,
@@ -33,7 +33,7 @@ public static class AccessQueryExtensions
     ) =>
         ratings.Where(r =>
             r.UserId == userId
-            || r.User.UserGroups.Any(ug => ug.Group.UserGroups.Any(o => o.UserId == userId))
+            || (r.GroupId != null && r.Group!.UserGroups.Any(ug => ug.UserId == userId))
         );
 
     public static Task<bool> IsGroupMemberAsync(

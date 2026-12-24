@@ -90,33 +90,47 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
     private const string Url = "/api/tv/1396/ratings";
 
     [Fact]
-    public async Task Partners_CanRateEditAndRemove_WhileOutsidersSeeNothing()
+    public async Task Partners_CanRateEditAndRemove_InsideTheirGroupOnly()
     {
         await SeedSeriesAsync();
         var (aliceToken, aliceId) = await RegisterAsync("alice");
         var (bobToken, bobId) = await RegisterAsync("bob");
-        var (outsiderToken, _) = await RegisterAsync("outsider");
-        await SeedGroupAsync(aliceId, bobId);
+        var (friendToken, friendId) = await RegisterAsync("friend");
+        var couple = await SeedGroupAsync(aliceId, bobId);
+        var friends = await SeedGroupAsync(aliceId, friendId);
 
-        (await PutAsync(aliceToken, 7, "Good")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await PutAsync(aliceToken, 9, "Grew on me")).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await PutAsync(bobToken, 6)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await PutOkAsync(aliceToken, 7, couple, "Good");
+        await PutOkAsync(aliceToken, 9, couple, "Grew on me");
+        await PutOkAsync(aliceToken, 4, friends);
+        await PutOkAsync(aliceToken, 2, null, "Secret");
+        await PutOkAsync(bobToken, 6, couple);
 
-        var seenByBob = await GetAsync(bobToken);
+        var seenByBob = (await GetAsync(bobToken)).Groups.Should().ContainSingle().Subject;
+        seenByBob.GroupId.Should().Be(couple);
+        seenByBob.GroupName.Should().Be("Group");
         seenByBob.MyRating!.RatingValue.Should().Be(6);
         seenByBob.AverageRating.Should().Be(7.5);
-        seenByBob.Ratings.Should().HaveCount(2);
         seenByBob.Ratings.Single(r => r.UserId == aliceId).Review.Should().Be("Grew on me");
 
-        var seenByOutsider = await GetAsync(outsiderToken);
-        seenByOutsider.Ratings.Should().BeEmpty();
-        seenByOutsider.AverageRating.Should().BeNull();
+        var seenByFriend = (await GetAsync(friendToken)).Groups.Should().ContainSingle().Subject;
+        seenByFriend.GroupId.Should().Be(friends);
+        seenByFriend.Ratings.Should().ContainSingle().Which.RatingValue.Should().Be(4);
+
+        (await GetAsync(aliceToken)).Groups.Should().HaveCount(3);
+        (await PutAsync(friendToken, 1, couple)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         Authenticate(aliceToken);
-        (await _client.DeleteAsync(Url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await _client.DeleteAsync(Url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var coupleUrl = $"{Url}?groupId={couple}";
+        (await _client.DeleteAsync(coupleUrl)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.DeleteAsync(coupleUrl)).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        (await GetAsync(bobToken)).Ratings.Should().ContainSingle().Which.UserId.Should().Be(bobId);
+        (await GetAsync(aliceToken))
+            .Groups.Single(g => g.GroupId == couple)
+            .Ratings.Should()
+            .ContainSingle()
+            .Which.UserId.Should()
+            .Be(bobId);
+        (await GetAsync(friendToken)).Groups.Should().ContainSingle();
     }
 
     [Fact]
@@ -126,7 +140,7 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         var (token, userId) = await RegisterAsync("alice");
         var groupId = await SeedGroupAsync(userId);
 
-        (await PutAsync(token, 9)).EnsureSuccessStatusCode();
+        await PutOkAsync(token, 9, groupId);
 
         var dashboard = await _client.GetFromJsonAsync<DashboardResponseDto>(
             $"/api/dashboard/{groupId}"
@@ -142,14 +156,17 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         heatmap!.DailyCounts.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task ConcurrentFirstRatings_StoreASingleRow()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ConcurrentFirstRatings_StoreASingleRow(bool inGroup)
     {
         await SeedSeriesAsync();
         var (token, userId) = await RegisterAsync("alice");
+        Guid? groupId = inGroup ? await SeedGroupAsync(userId) : null;
 
         var responses = await Task.WhenAll(
-            Enumerable.Range(1, 8).Select(value => PutAsync(token, value))
+            Enumerable.Range(1, 8).Select(value => PutAsync(token, value, groupId))
         );
 
         responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.OK);
@@ -167,7 +184,7 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         await SeedSeriesAsync();
         (await PutAsync(token, 0)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await PutAsync(token, 11)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await PutAsync(token, 5, new string('x', 5001)))
+        (await PutAsync(token, 5, review: new string('x', 5001)))
             .StatusCode.Should()
             .Be(HttpStatusCode.BadRequest);
         (await _db.MediaRatings.AnyAsync()).Should().BeFalse();
@@ -206,8 +223,9 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         Authenticate(aliceToken);
         await RateSessionAsync(movie.Id, groupId, 8);
         await RateSessionAsync(episode.Id, groupId, 5);
-        (await PutAsync(aliceToken, 10)).EnsureSuccessStatusCode();
-        (await PutAsync(bobToken, 9)).EnsureSuccessStatusCode();
+        await PutOkAsync(aliceToken, 10, groupId);
+        await PutOkAsync(aliceToken, 1, null);
+        await PutOkAsync(bobToken, 9, groupId);
 
         Authenticate(bobToken);
         var all = await ListAsync($"groupId={groupId}&sort=Highest");
@@ -228,6 +246,12 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         (await _client.GetAsync("/api/ratings?mediaType=TvSeason"))
             .StatusCode.Should()
             .Be(HttpStatusCode.BadRequest);
+
+        Authenticate(aliceToken);
+        var lowest = await ListAsync("mediaType=TvSeries&sort=Lowest");
+        lowest.Items.Select(i => i.GroupId).Should().Equal(null, groupId);
+        lowest.Items.Select(i => i.AverageRating).Should().Equal(1, 9.5);
+        lowest.Items[1].GroupName.Should().Be("Group");
 
         Authenticate(outsiderToken);
         (await ListAsync("")).TotalCount.Should().Be(0);
@@ -268,12 +292,25 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         _client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
 
-    private Task<HttpResponseMessage> PutAsync(string token, int value, string? review = null)
+    private async Task PutOkAsync(string token, int value, Guid? groupId, string? review = null) =>
+        (await PutAsync(token, value, groupId, review)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+    private Task<HttpResponseMessage> PutAsync(
+        string token,
+        int value,
+        Guid? groupId = null,
+        string? review = null
+    )
     {
         Authenticate(token);
         return _client.PutAsJsonAsync(
             Url,
-            new UpsertSeriesRatingRequestDto { RatingValue = value, Review = review }
+            new UpsertSeriesRatingRequestDto
+            {
+                GroupId = groupId,
+                RatingValue = value,
+                Review = review,
+            }
         );
     }
 

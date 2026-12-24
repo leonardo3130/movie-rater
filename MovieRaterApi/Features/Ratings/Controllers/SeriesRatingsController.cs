@@ -47,9 +47,13 @@ public class SeriesRatingsController : ControllerBase
     }
 
     [HttpDelete]
-    public async Task<IActionResult> Delete(int tmdbId, CancellationToken ct)
+    public async Task<IActionResult> Delete(
+        int tmdbId,
+        [FromQuery] Guid? groupId,
+        CancellationToken ct
+    )
     {
-        await _seriesRatingService.DeleteAsync(tmdbId, _currentUser.UserId, ct);
+        await _seriesRatingService.DeleteAsync(tmdbId, groupId, _currentUser.UserId, ct);
         return NoContent();
     }
 }

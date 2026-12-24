@@ -136,7 +136,7 @@ public class DashboardService : IDashboardService
 
     /// <summary>
     /// Uses only whole-series ratings, which are kept out of every session-based statistic.
-    /// For a group, the ratings of all its current members count.
+    /// Without a group, all of the user's own ratings count.
     /// </summary>
     private async Task<SeriesStatDto?> GetHighestRatedSeriesAsync(Guid userId, Guid? groupId)
     {
@@ -144,7 +144,7 @@ public class DashboardService : IDashboardService
 
         ratings = groupId is null
             ? ratings.Where(r => r.UserId == userId)
-            : ratings.Where(r => r.User.UserGroups.Any(ug => ug.GroupId == groupId));
+            : ratings.Where(r => r.GroupId == groupId);
 
         var highest = await ratings
             .GroupBy(r => new { r.Media.TmdbId, r.Media.Title })

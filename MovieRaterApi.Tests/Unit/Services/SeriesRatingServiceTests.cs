@@ -89,7 +89,7 @@ public class SeriesRatingServiceTests
             .Should()
             .ThrowAsync<NotFoundException>();
         await FluentActions
-            .Awaiting(() => _sut.DeleteAsync(42, userId))
+            .Awaiting(() => _sut.DeleteAsync(42, null, userId))
             .Should()
             .ThrowAsync<NotFoundException>();
     }
@@ -117,61 +117,112 @@ public class SeriesRatingServiceTests
     }
 
     [Fact]
-    public async Task GetAsync_ReturnsOwnAndGroupRatings_ButNotStrangers()
+    public async Task UpsertAsync_KeepsOneRatingPerGroupPlusAPersonalOne()
+    {
+        var userId = SeedUser("user");
+        var couple = SeedGroup(userId);
+        var friends = SeedGroup(userId);
+
+        await RateAsync(userId, couple, 9);
+        await RateAsync(userId, friends, 6);
+        await RateAsync(userId, null, 3);
+        await RateAsync(userId, couple, 10);
+
+        _db.MediaRatings.Select(r => new { r.GroupId, r.RatingValue })
+            .Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    new { GroupId = (Guid?)couple, RatingValue = 10 },
+                    new { GroupId = (Guid?)friends, RatingValue = 6 },
+                    new { GroupId = (Guid?)null, RatingValue = 3 },
+                }
+            );
+    }
+
+    [Fact]
+    public async Task UpsertAsync_ThrowsForbidden_WhenUserIsNotInGroup()
+    {
+        var userId = SeedUser("user");
+        var groupId = SeedGroup(SeedUser("other"));
+
+        await FluentActions
+            .Awaiting(() => RateAsync(userId, groupId, 8))
+            .Should()
+            .ThrowAsync<ForbiddenException>();
+        _db.MediaRatings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAsync_SeparatesGroups_AndHidesOtherPeoplesPersonalRatings()
     {
         var userId = SeedUser("user");
         var partnerId = SeedUser("partner");
-        var strangerId = SeedUser("stranger");
-        SeedGroup(userId, partnerId);
-        SeedGroup(strangerId);
-        SeedRating(userId, 9);
-        SeedRating(partnerId, 6);
-        SeedRating(strangerId, 1);
+        var friendId = SeedUser("friend");
+        var couple = SeedGroup(userId, partnerId);
+        var friends = SeedGroup(userId, friendId);
+        var foreign = SeedGroup(partnerId);
+        SeedRating(userId, 9, groupId: couple);
+        SeedRating(partnerId, 6, groupId: couple);
+        SeedRating(friendId, 4, groupId: friends);
+        SeedRating(userId, 2);
+        SeedRating(partnerId, 1);
+        SeedRating(partnerId, 1, groupId: foreign);
 
         var result = await _sut.GetAsync(SeriesTmdbId, userId);
 
         result.SeriesTmdbId.Should().Be(SeriesTmdbId);
-        result.MyRating!.RatingValue.Should().Be(9);
-        result.Ratings.Select(r => r.Username).Should().BeEquivalentTo("user", "partner");
-        result.AverageRating.Should().Be(7.5);
+        result.Groups.Should().HaveCount(3);
+
+        var coupleRatings = result.Groups.Single(g => g.GroupId == couple);
+        coupleRatings.AverageRating.Should().Be(7.5);
+        coupleRatings.MyRating!.RatingValue.Should().Be(9);
+        coupleRatings.Ratings.Select(r => r.Username).Should().BeEquivalentTo("user", "partner");
+
+        var friendsRatings = result.Groups.Single(g => g.GroupId == friends);
+        friendsRatings.MyRating.Should().BeNull();
+        friendsRatings.Ratings.Should().ContainSingle();
+
+        var personal = result.Groups.Single(g => g.GroupId == null);
+        personal.GroupName.Should().BeNull();
+        personal.Ratings.Should().ContainSingle().Which.RatingValue.Should().Be(2);
     }
 
     [Fact]
-    public async Task GetAsync_ListsPartnerOnce_WhenSharingSeveralGroups()
+    public async Task GetAsync_PutsTheMostRecentlyRatedGroupFirst()
     {
         var userId = SeedUser("user");
-        var partnerId = SeedUser("partner");
-        SeedGroup(userId, partnerId);
-        SeedGroup(userId, partnerId);
-        SeedRating(partnerId, 6);
+        var older = SeedGroup(userId);
+        var newer = SeedGroup(userId);
+        SeedRating(userId, 9, groupId: older);
+        await RateAsync(userId, newer, 5);
 
         var result = await _sut.GetAsync(SeriesTmdbId, userId);
 
-        result.MyRating.Should().BeNull();
-        result.Ratings.Should().ContainSingle();
+        result.Groups.Select(g => g.GroupId).Should().Equal(newer, older);
     }
 
     [Fact]
-    public async Task GetAsync_ReturnsNullAverage_WhenThereAreNoRatings()
+    public async Task GetAsync_ReturnsNoGroups_WhenThereAreNoRatings()
     {
         var result = await _sut.GetAsync(SeriesTmdbId, SeedUser("user"));
 
-        result.AverageRating.Should().BeNull();
-        result.MyRating.Should().BeNull();
-        result.Ratings.Should().BeEmpty();
+        result.Groups.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task DeleteAsync_RemovesOnlyOwnRating()
+    public async Task DeleteAsync_RemovesOnlyOwnRatingInThatGroup()
     {
         var userId = SeedUser("user");
         var partnerId = SeedUser("partner");
-        SeedRating(userId, 9);
-        SeedRating(partnerId, 6);
+        var groupId = SeedGroup(userId, partnerId);
+        SeedRating(userId, 9, groupId: groupId);
+        SeedRating(partnerId, 6, groupId: groupId);
+        SeedRating(userId, 7);
 
-        await _sut.DeleteAsync(SeriesTmdbId, userId);
+        await _sut.DeleteAsync(SeriesTmdbId, groupId, userId);
 
-        _db.MediaRatings.Should().ContainSingle().Which.UserId.Should().Be(partnerId);
+        _db.MediaRatings.Select(r => r.RatingValue).Should().BeEquivalentTo([6, 7]);
     }
 
     [Fact]
@@ -181,7 +232,7 @@ public class SeriesRatingServiceTests
         SeedRating(SeedUser("partner"), 6);
 
         await FluentActions
-            .Awaiting(() => _sut.DeleteAsync(SeriesTmdbId, userId))
+            .Awaiting(() => _sut.DeleteAsync(SeriesTmdbId, null, userId))
             .Should()
             .ThrowAsync<NotFoundException>()
             .WithMessage("Rating not found.");
@@ -203,7 +254,14 @@ public class SeriesRatingServiceTests
         return id;
     }
 
-    private void SeedGroup(params Guid[] memberIds)
+    private Task RateAsync(Guid userId, Guid? groupId, int value) =>
+        _sut.UpsertAsync(
+            SeriesTmdbId,
+            new UpsertSeriesRatingRequestDto { GroupId = groupId, RatingValue = value },
+            userId
+        );
+
+    private Guid SeedGroup(params Guid[] memberIds)
     {
         var groupId = Guid.NewGuid();
         _db.Groups.Add(new Group { Id = groupId, CreatedAt = DateTime.UtcNow });
@@ -217,9 +275,15 @@ public class SeriesRatingServiceTests
                 }
             );
         _db.SaveChanges();
+        return groupId;
     }
 
-    private Guid SeedRating(Guid userId, int value, string? review = null)
+    private Guid SeedRating(
+        Guid userId,
+        int value,
+        string? review = null,
+        Guid? groupId = null
+    )
     {
         var id = Guid.NewGuid();
         var createdAt = DateTime.UtcNow.AddDays(-1);
@@ -229,6 +293,7 @@ public class SeriesRatingServiceTests
                 Id = id,
                 UserId = userId,
                 MediaId = _seriesId,
+                GroupId = groupId,
                 RatingValue = value,
                 Review = review,
                 CreatedAt = createdAt,

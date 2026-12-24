@@ -121,13 +121,14 @@ docker compose run --rm api dotnet ef database update
 
 ## Rating a TV series
 
-Movies and episodes are rated per watch session. A whole series is rated once per user, with no session needed:
+Movies and episodes are rated per watch session. A whole series is rated once per user and group, with no
+session needed. Ratings are visible to that group only; without a group they are personal, visible to you only.
 
 | Endpoint                          | Purpose                                                                    |
 | --------------------------------- | -------------------------------------------------------------------------- |
-| `GET /api/tv/{tmdbId}/ratings`    | Your rating, those of people you share a group with, and the average       |
-| `PUT /api/tv/{tmdbId}/ratings`    | Create or update your rating: `ratingValue` (1-10) and optional `review`   |
-| `DELETE /api/tv/{tmdbId}/ratings` | Remove your rating                                                         |
+| `GET /api/tv/{tmdbId}/ratings`    | The ratings you can see, split by group, each with its average             |
+| `PUT /api/tv/{tmdbId}/ratings`    | Create or update your rating: `ratingValue` (1-10), `review`, `groupId`    |
+| `DELETE /api/tv/{tmdbId}/ratings` | Remove your rating; `?groupId=` for a group one, omitted for the personal  |
 
 The series must have been opened at least once (`GET /api/tv/{tmdbId}`), otherwise these return 404.
 
@@ -138,7 +139,7 @@ The series must have been opened at least once (`GET /api/tv/{tmdbId}`), otherwi
 | Parameter          | Values                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------- |
 | `mediaType`        | `Movie`, `TvEpisode` or `TvSeries`; all when omitted                                |
-| `groupId`          | Sessions of that group, plus series rated by its members; 403 if you are not in it  |
+| `groupId`          | Only what was rated in that group; 403 if you are not in it                         |
 | `sort`             | `Recent` (default), `Highest` or `Lowest`, by average rating                        |
 | `page`, `pageSize` | From 1; page size up to 100, default 20                                             |
 

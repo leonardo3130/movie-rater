@@ -21,7 +21,7 @@ public class RatedItemsQueryDto
     public int PageSize { get; set; } = 20;
 }
 
-/// <summary>A rated watch session (movie or episode) or a series rated as a whole.</summary>
+/// <summary>A rated watch session (movie or episode) or a series rated as a whole in a group.</summary>
 public class RatedItemDto
 {
     public MediaType MediaType { get; set; }
@@ -29,6 +29,10 @@ public class RatedItemDto
     /// <summary>Null for series, which are rated without a session.</summary>
     public Guid? WatchSessionId { get; set; }
     public Guid MediaId { get; set; }
+
+    /// <summary>Null for personal sessions and personal series ratings.</summary>
+    public Guid? GroupId { get; set; }
+    public string? GroupName { get; set; }
     public int TmdbId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? PosterUrl { get; set; }

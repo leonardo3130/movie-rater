@@ -50,8 +50,8 @@ public class RatedItemServiceTests
         );
         var movieSession = SeedSession(movie, _groupId, _me, day: 1, (_me, 8), (_partner, 5));
         SeedSession(episode, _groupId, _me, day: 3, (_me, 7));
-        SeedSeriesRating(series.Id, _me, 9, day: 2);
-        SeedSeriesRating(series.Id, _partner, 6, day: 2);
+        SeedSeriesRating(series.Id, _me, 9, day: 2, _groupId);
+        SeedSeriesRating(series.Id, _partner, 6, day: 2, _groupId);
 
         var result = await _sut.GetAsync(new RatedItemsQueryDto(), _me);
 
@@ -94,17 +94,23 @@ public class RatedItemServiceTests
     }
 
     [Fact]
-    public async Task GetAsync_LeavesStrangersOutOfTheSeriesAverage()
+    public async Task GetAsync_ListsASeriesOncePerGroup_WithSeparateAverages()
     {
         var series = SeedMedia(new TvSeries { Title = "Series" });
-        SeedSeriesRating(series, _me, 8, day: 1);
-        SeedSeriesRating(series, _stranger, 1, day: 5);
+        SeedSeriesRating(series, _me, 8, day: 2, _groupId);
+        SeedSeriesRating(series, _partner, 4, day: 1, _groupId);
+        SeedSeriesRating(series, _me, 10, day: 1);
+        SeedSeriesRating(series, _partner, 1, day: 5);
 
-        var item = (await _sut.GetAsync(new RatedItemsQueryDto(), _me)).Items.Single();
+        var result = await _sut.GetAsync(new RatedItemsQueryDto(), _me);
 
-        item.AverageRating.Should().Be(8);
-        item.RatedAt.Should().Be(Start.AddDays(1));
-        item.Ratings.Should().ContainSingle();
+        result.TotalCount.Should().Be(2);
+        result.Items.Select(i => i.GroupId).Should().Equal(_groupId, null);
+        result.Items[0].AverageRating.Should().Be(6);
+        result.Items[0].RatedAt.Should().Be(Start.AddDays(2));
+        result.Items[0].Ratings.Should().HaveCount(2);
+        result.Items[1].AverageRating.Should().Be(10);
+        result.Items[1].Ratings.Should().ContainSingle();
     }
 
     [Fact]
@@ -115,7 +121,8 @@ public class RatedItemServiceTests
         var movie = SeedMedia(new Movie { Title = "Movie" });
         var series = SeedMedia(new TvSeries { Title = "Friend series" });
         SeedSession(movie, _groupId, _me, day: 1, (_me, 8));
-        SeedSeriesRating(series, friend, 7, day: 2);
+        SeedSeriesRating(series, friend, 7, day: 2, otherGroup);
+        SeedSeriesRating(series, _me, 2, day: 3);
 
         var first = await _sut.GetAsync(new RatedItemsQueryDto { GroupId = _groupId }, _me);
         var second = await _sut.GetAsync(new RatedItemsQueryDto { GroupId = otherGroup }, _me);
@@ -252,13 +259,20 @@ public class RatedItemServiceTests
         return id;
     }
 
-    private void SeedSeriesRating(Guid seriesId, Guid userId, int value, int day)
+    private void SeedSeriesRating(
+        Guid seriesId,
+        Guid userId,
+        int value,
+        int day,
+        Guid? groupId = null
+    )
     {
         _db.MediaRatings.Add(
             new MediaRating
             {
                 Id = Guid.NewGuid(),
                 MediaId = seriesId,
+                GroupId = groupId,
                 UserId = userId,
                 RatingValue = value,
                 CreatedAt = Start.AddDays(day),

@@ -17,7 +17,7 @@ PUT {{MovieRaterApi_HostAddress}}/api/tv/1396/ratings
 Authorization: Bearer {{AccessToken}}
 Content-Type: application/json
 
-{ "ratingValue": 9, "review": "Great from start to finish" }
+{ "groupId": null, "ratingValue": 9, "review": "Great from start to finish" }
 
 ###
 

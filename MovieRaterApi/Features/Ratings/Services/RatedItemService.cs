@@ -44,34 +44,31 @@ public class RatedItemService : IRatedItemService
         if (groupId is not null)
         {
             sessions = sessions.Where(ws => ws.GroupId == groupId);
-            // Series ratings belong to people, not groups: show those of the group's members.
-            seriesRatings = seriesRatings.Where(r =>
-                r.User.UserGroups.Any(ug => ug.GroupId == groupId)
-            );
+            seriesRatings = seriesRatings.Where(r => r.GroupId == groupId);
         }
 
         // Both sources are reduced to the same shape so the database can sort and page them
-        // together. Id is the watch session for movies and episodes, the media for series.
+        // together. Id is the watch session for movies and episodes, the media for series,
+        // which appear once per group.
         var items = sessions
             .Select(ws => new
             {
                 ws.Id,
+                ws.GroupId,
                 ws.Media.MediaType,
                 RatedAt = ws.Ratings.Max(r => r.UpdatedAt),
                 Average = ws.Ratings.Average(r => (double)r.RatingValue),
             })
             .Concat(
-                _db.TvSeries.Where(s => seriesRatings.Any(r => r.MediaId == s.Id))
-                    .Select(s => new
+                seriesRatings
+                    .GroupBy(r => new { r.MediaId, r.GroupId, r.Media.MediaType })
+                    .Select(g => new
                     {
-                        s.Id,
-                        s.MediaType,
-                        RatedAt = seriesRatings
-                            .Where(r => r.MediaId == s.Id)
-                            .Max(r => r.UpdatedAt),
-                        Average = seriesRatings
-                            .Where(r => r.MediaId == s.Id)
-                            .Average(r => (double)r.RatingValue),
+                        Id = g.Key.MediaId,
+                        g.Key.GroupId,
+                        g.Key.MediaType,
+                        RatedAt = g.Max(r => r.UpdatedAt),
+                        Average = g.Average(r => (double)r.RatingValue),
                     })
             );
 
@@ -93,20 +90,24 @@ public class RatedItemService : IRatedItemService
 
         var page = await sorted
             .ThenBy(i => i.Id)
+            .ThenBy(i => i.GroupId)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .ToListAsync(ct);
 
         var ids = page.Select(i => i.Id).ToList();
-        var details = await LoadSessionsAsync(ids, ct);
-        foreach (var (id, item) in await LoadSeriesAsync(ids, seriesRatings, ct))
-            details[id] = item;
+        var sessionItems = await LoadSessionsAsync(ids, ct);
+        var seriesItems = await LoadSeriesAsync(ids, seriesRatings, ct);
 
         var result = new List<RatedItemDto>();
         foreach (var row in page)
         {
+            var item = row.MediaType == MediaType.TvSeries
+                ? seriesItems.GetValueOrDefault((row.Id, row.GroupId))
+                : sessionItems.GetValueOrDefault(row.Id);
+
             // Missing only if it was deleted between the two queries.
-            if (!details.TryGetValue(row.Id, out var item))
+            if (item is null)
                 continue;
 
             item.RatedAt = row.RatedAt;
@@ -135,6 +136,8 @@ public class RatedItemService : IRatedItemService
                 MediaType = ws.Media.MediaType,
                 WatchSessionId = ws.Id,
                 MediaId = ws.MediaId,
+                GroupId = ws.GroupId,
+                GroupName = ws.Group != null ? ws.Group.Name : null,
                 TmdbId = ws.Media.TmdbId,
                 Title = ws.Media.Title,
                 PosterUrl = ws.Media.PosterUrl,
@@ -190,7 +193,7 @@ public class RatedItemService : IRatedItemService
         return items.ToDictionary(i => i.WatchSessionId!.Value);
     }
 
-    private async Task<Dictionary<Guid, RatedItemDto>> LoadSeriesAsync(
+    private async Task<Dictionary<(Guid MediaId, Guid? GroupId), RatedItemDto>> LoadSeriesAsync(
         List<Guid> seriesIds,
         IQueryable<MediaRating> visibleRatings,
         CancellationToken ct
@@ -202,6 +205,8 @@ public class RatedItemService : IRatedItemService
             .Select(r => new
             {
                 r.MediaId,
+                r.GroupId,
+                GroupName = r.Group != null ? r.Group.Name : null,
                 r.Media.TmdbId,
                 r.Media.Title,
                 r.Media.PosterUrl,
@@ -218,13 +223,15 @@ public class RatedItemService : IRatedItemService
             })
             .ToListAsync(ct);
 
-        return rows.GroupBy(r => r.MediaId)
+        return rows.GroupBy(r => (r.MediaId, r.GroupId))
             .ToDictionary(
                 g => g.Key,
                 g => new RatedItemDto
                 {
                     MediaType = MediaType.TvSeries,
-                    MediaId = g.Key,
+                    MediaId = g.Key.MediaId,
+                    GroupId = g.Key.GroupId,
+                    GroupName = g.First().GroupName,
                     TmdbId = g.First().TmdbId,
                     Title = g.First().Title,
                     PosterUrl = g.First().PosterUrl,

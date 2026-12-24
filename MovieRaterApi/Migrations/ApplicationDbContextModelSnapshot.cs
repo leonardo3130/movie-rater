@@ -209,6 +209,9 @@ namespace MovieRaterApi.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("MediaId")
                         .HasColumnType("uuid");
 
@@ -227,10 +230,14 @@ namespace MovieRaterApi.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GroupId");
+
                     b.HasIndex("MediaId");
 
-                    b.HasIndex("UserId", "MediaId")
+                    b.HasIndex("UserId", "MediaId", "GroupId")
                         .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "MediaId", "GroupId"), false);
 
                     b.ToTable("MediaRatings");
                 });
@@ -649,6 +656,11 @@ namespace MovieRaterApi.Migrations
 
             modelBuilder.Entity("MovieRaterApi.Data.Entities.MediaRating", b =>
                 {
+                    b.HasOne("MovieRaterApi.Data.Entities.Group", "Group")
+                        .WithMany("MediaRatings")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MovieRaterApi.Data.Entities.Media", "Media")
                         .WithMany("MediaRatings")
                         .HasForeignKey("MediaId")
@@ -660,6 +672,8 @@ namespace MovieRaterApi.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Group");
 
                     b.Navigation("Media");
 
@@ -830,6 +844,8 @@ namespace MovieRaterApi.Migrations
 
             modelBuilder.Entity("MovieRaterApi.Data.Entities.Group", b =>
                 {
+                    b.Navigation("MediaRatings");
+
                     b.Navigation("MovieListGroups");
 
                     b.Navigation("UserGroups");

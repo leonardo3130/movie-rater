@@ -8,5 +8,6 @@ public class Group
 
     public ICollection<UserGroup> UserGroups { get; set; } = new List<UserGroup>();
     public ICollection<WatchSession> WatchSessions { get; set; } = new List<WatchSession>();
+    public ICollection<MediaRating> MediaRatings { get; set; } = new List<MediaRating>();
     public ICollection<MovieListGroup> MovieListGroups { get; set; } = new List<MovieListGroup>();
 }

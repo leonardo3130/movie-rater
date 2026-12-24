@@ -39,7 +39,7 @@ export function useDeleteSeriesRating(seriesTmdbId: number) {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => deleteSeriesRating(seriesTmdbId),
+    mutationFn: (groupId: string | null) => deleteSeriesRating(seriesTmdbId, groupId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: seriesRatingsKey(seriesTmdbId) })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })

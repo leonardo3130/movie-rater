@@ -62,6 +62,9 @@ export function RatedItemCard({ item, currentUserId }: RatedItemCardProps) {
           <Badge variant="outline" className="text-[10px]">
             {t(TYPE_LABELS[item.mediaType])}
           </Badge>
+          <Badge variant="outline" className="max-w-40 text-[10px]">
+            <span className="truncate">{item.groupName ?? t('tv.ratings.personal')}</span>
+          </Badge>
           {formatDate(new Date(item.ratedAt), { year: 'numeric', month: 'short', day: 'numeric' })}
         </div>
 

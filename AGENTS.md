@@ -296,13 +296,15 @@ Each user can review a watch session only once.
 
 ## MediaRating
 
-A user's overall rating of a TV series, independent of any watch session.
+A user's overall rating of a TV series within a group, independent of any watch
+session. Without a group the rating is personal.
 
 ```
 Id
 
 UserId
 MediaId
+GroupId              (null = personal)
 
 RatingValue
 Review
@@ -314,7 +316,7 @@ UpdatedAt
 Unique constraint
 
 ```
-(UserId, MediaId)
+(UserId, MediaId, GroupId)      nulls count as equal
 ```
 
 Only `TvSeries` media are accepted (seasons may follow without a schema change).
@@ -417,9 +419,10 @@ Each partner can
 - edit rating
 - edit review
 
-A whole TV series is rated once per user through `/api/tv/{tmdbId}/ratings`
-(`GET`, `PUT` to create or update, `DELETE`). These ratings are visible to anyone
-sharing a group with the author. They feed only the "highest rated series"
+A whole TV series is rated once per user and group through
+`/api/tv/{tmdbId}/ratings` (`GET`, `PUT` to create or update, `DELETE`). Like
+watch sessions, ratings are visible to the members of their group, and personal
+ones (no group) to the author only. They feed only the "highest rated series"
 statistic: watch counts, heatmap, streaks, averages and admin statistics stay
 session-based.
 

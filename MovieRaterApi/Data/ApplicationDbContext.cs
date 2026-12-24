@@ -170,7 +170,16 @@ public class ApplicationDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.RatingValue).IsRequired();
             entity.Property(e => e.Review).HasMaxLength(5000);
-            entity.HasIndex(e => new { e.UserId, e.MediaId }).IsUnique();
+            // Nulls count as equal, so a user has at most one personal rating per title too.
+            entity
+                .HasIndex(e => new { e.UserId, e.MediaId, e.GroupId })
+                .IsUnique()
+                .AreNullsDistinct(false);
+            entity
+                .HasOne(e => e.Group)
+                .WithMany(g => g.MediaRatings)
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity
                 .HasOne(e => e.Media)
                 .WithMany(m => m.MediaRatings)

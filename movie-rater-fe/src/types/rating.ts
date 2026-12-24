@@ -25,12 +25,21 @@ export interface UpdateRatingRequestDto {
 
 export interface SeriesRatingsResponseDto {
   seriesTmdbId: number
-  averageRating: number | null
+  /** Only groups with ratings, most recently rated first */
+  groups: SeriesGroupRatingsDto[]
+}
+
+export interface SeriesGroupRatingsDto {
+  /** Null for the user's personal rating */
+  groupId: string | null
+  groupName: string | null
+  averageRating: number
   myRating: RatingResponseDto | null
   ratings: RatingResponseDto[]
 }
 
 export interface UpsertSeriesRatingRequestDto {
+  groupId: string | null
   ratingValue: number
   review?: string | null
 }
@@ -51,6 +60,9 @@ export interface RatedItemDto {
   /** Null for series, which are rated without a session */
   watchSessionId: string | null
   mediaId: string
+  /** Null for personal sessions and personal series ratings */
+  groupId: string | null
+  groupName: string | null
   tmdbId: number
   title: string
   posterUrl: string | null

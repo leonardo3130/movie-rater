@@ -120,7 +120,7 @@ export function RatingsPage() {
         <div className="grid gap-3 lg:grid-cols-2">
           {data.items.map((item) => (
             <RatedItemCard
-              key={item.watchSessionId ?? item.mediaId}
+              key={item.watchSessionId ?? `${item.mediaId}-${item.groupId ?? ''}`}
               item={item}
               currentUserId={user?.id}
             />

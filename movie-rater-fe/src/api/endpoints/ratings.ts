@@ -40,8 +40,10 @@ export function upsertSeriesRating(seriesTmdbId: number, data: UpsertSeriesRatin
     .then((r) => r.data)
 }
 
-export function deleteSeriesRating(seriesTmdbId: number) {
-  return client.delete<void>(`/api/tv/${seriesTmdbId}/ratings`).then((r) => r.data)
+export function deleteSeriesRating(seriesTmdbId: number, groupId: string | null) {
+  return client
+    .delete<void>(`/api/tv/${seriesTmdbId}/ratings`, { params: { groupId } })
+    .then((r) => r.data)
 }
 
 export function getRatedItems(params: RatedItemsQueryDto) {

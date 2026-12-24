@@ -17,5 +17,10 @@ public interface ISeriesRatingService
         CancellationToken ct = default
     );
 
-    Task DeleteAsync(int seriesTmdbId, Guid userId, CancellationToken ct = default);
+    Task DeleteAsync(
+        int seriesTmdbId,
+        Guid? groupId,
+        Guid userId,
+        CancellationToken ct = default
+    );
 }

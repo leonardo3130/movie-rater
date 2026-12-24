@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RatingDialog } from '../../movies/components/RatingDialog'
 import { Stars } from '../../movies/components/Stars'
+import { FilterSelect } from '../../ratings/components/FilterSelect'
+import { useGroups } from '../../groups/hooks/use-groups'
 import {
   useDeleteSeriesRating,
   useSeriesRatings,
@@ -13,6 +15,9 @@ import {
 } from '../hooks/use-series-ratings'
 import type { RatingResponseDto } from '@src/types/rating'
 import { useI18n } from '@src/i18n/use-i18n'
+
+// Stands for "no group" in the select, whose values must be strings
+const PERSONAL = 'personal'
 
 interface SeriesRatingsProps {
   seriesTmdbId: number
@@ -23,11 +28,35 @@ interface SeriesRatingsProps {
 export function SeriesRatings({ seriesTmdbId, title, posterUrl }: SeriesRatingsProps) {
   const { t } = useI18n()
   const { data, isLoading, isError, refetch } = useSeriesRatings(seriesTmdbId)
+  const groups = useGroups()
   const upsertRating = useUpsertSeriesRating(seriesTmdbId)
   const deleteRating = useDeleteSeriesRating(seriesTmdbId)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
 
-  const myRating = data?.myRating ?? null
+  const rated = data?.groups ?? []
+  const names = new Map((groups.data ?? []).map((g) => [g.id, g.name]))
+  // A group the user has left can still hold their own rating
+  rated.forEach((g) => g.groupId && names.set(g.groupId, g.groupName ?? ''))
+
+  const ratingCount = (value: string) =>
+    rated.find((g) => (g.groupId ?? PERSONAL) === value)?.ratings.length ?? 0
+  const options = [
+    ...[...names].map(([value, label]) => ({ value, label })),
+    { value: PERSONAL, label: t('tv.ratings.personal') },
+  ].map(({ value, label }) => ({
+    value,
+    label: ratingCount(value) > 0 ? `${label} (${ratingCount(value)})` : label,
+  }))
+
+  // Until the user picks one, show the most recently rated group, or their first group
+  const fallback = rated.length > 0 ? (rated[0].groupId ?? PERSONAL) : options[0].value
+  const scope = options.some((o) => o.value === selected) ? selected! : fallback
+  const groupId = scope === PERSONAL ? null : scope
+
+  const current = rated.find((g) => g.groupId === groupId)
+  const myRating = current?.myRating ?? null
+  const ready = !!data && !groups.isLoading
 
   return (
     <section className="space-y-4">
@@ -36,20 +65,42 @@ export function SeriesRatings({ seriesTmdbId, title, posterUrl }: SeriesRatingsP
           <Star className="size-4 text-muted-foreground" />
           {t('tv.ratings.heading')}
         </h2>
-        {data?.averageRating != null && (
+        {current && (
           <Badge variant="secondary">
-            {t('tv.ratings.average', { value: data.averageRating.toFixed(1) })}
+            {t('tv.ratings.average', { value: current.averageRating.toFixed(1) })}
           </Badge>
         )}
-        {data && (
-          <Button size="sm" className="ml-auto" onClick={() => setDialogOpen(true)}>
-            {myRating ? <Pencil className="size-4" /> : <Star className="size-4" />}
-            {myRating ? t('tv.ratings.edit') : t('tv.ratings.rate')}
-          </Button>
+        {ready && (
+          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+            <FilterSelect
+              label={t('common.group')}
+              value={scope}
+              options={options}
+              onChange={setSelected}
+            />
+            <Button
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                // Pin the group, so a refetch cannot switch it while rating
+                setSelected(scope)
+                setDialogOpen(true)
+              }}
+            >
+              {myRating ? <Pencil className="size-4" /> : <Star className="size-4" />}
+              {myRating ? t('tv.ratings.edit') : t('tv.ratings.rate')}
+            </Button>
+          </div>
         )}
       </div>
 
-      {isLoading && <Skeleton className="h-20 w-full rounded-lg" />}
+      {ready && (
+        <p className="text-xs text-muted-foreground">
+          {groupId === null ? t('tv.ratings.personalHint') : t('tv.ratings.groupHint')}
+        </p>
+      )}
+
+      {(isLoading || groups.isLoading) && <Skeleton className="h-20 w-full rounded-lg" />}
 
       {isError && (
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -60,17 +111,20 @@ export function SeriesRatings({ seriesTmdbId, title, posterUrl }: SeriesRatingsP
         </div>
       )}
 
-      {data?.ratings.length === 0 && (
+      {ready && !current && (
         <p className="text-sm text-muted-foreground">{t('tv.ratings.empty')}</p>
       )}
 
-      {data?.ratings.map((rating) => (
+      {ready && current?.ratings.map((rating) => (
         <SeriesRatingCard
           key={rating.id}
           rating={rating}
           isMine={rating.id === myRating?.id}
           removing={deleteRating.isPending}
-          onRemove={() => deleteRating.mutate()}
+          onRemove={() => {
+            setSelected(scope)
+            deleteRating.mutate(groupId)
+          }}
         />
       ))}
 
@@ -90,7 +144,10 @@ export function SeriesRatings({ seriesTmdbId, title, posterUrl }: SeriesRatingsP
         }
         pending={upsertRating.isPending}
         onSubmit={(values) =>
-          upsertRating.mutate(values, { onSuccess: () => setDialogOpen(false) })
+          upsertRating.mutate(
+            { groupId, ...values },
+            { onSuccess: () => setDialogOpen(false) },
+          )
         }
       />
     </section>
