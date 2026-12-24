@@ -4,3 +4,24 @@ GET {{MovieRaterApi_HostAddress}}/api/health
 Accept: application/json
 
 ###
+
+
+@AccessToken = paste-an-access-token
+
+GET {{MovieRaterApi_HostAddress}}/api/tv/1396/ratings
+Authorization: Bearer {{AccessToken}}
+
+###
+
+PUT {{MovieRaterApi_HostAddress}}/api/tv/1396/ratings
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{ "ratingValue": 9, "review": "Great from start to finish" }
+
+###
+
+DELETE {{MovieRaterApi_HostAddress}}/api/tv/1396/ratings
+Authorization: Bearer {{AccessToken}}
+
+###

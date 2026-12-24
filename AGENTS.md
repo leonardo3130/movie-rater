@@ -294,6 +294,34 @@ Each user can review a watch session only once.
 
 ---
 
+## MediaRating
+
+A user's overall rating of a TV series, independent of any watch session.
+
+```
+Id
+
+UserId
+MediaId
+
+RatingValue
+Review
+
+CreatedAt
+UpdatedAt
+```
+
+Unique constraint
+
+```
+(UserId, MediaId)
+```
+
+Only `TvSeries` media are accepted (seasons may follow without a schema change).
+Movies and episodes are rated through `Rating`.
+
+---
+
 ## UserMedia
 
 Represents a user's relationship with a media item (movie, series, season or episode).
@@ -389,6 +417,12 @@ Each partner can
 - edit rating
 - edit review
 
+A whole TV series is rated once per user through `/api/tv/{tmdbId}/ratings`
+(`GET`, `PUT` to create or update, `DELETE`). These ratings are visible to anyone
+sharing a group with the author. They feed only the "highest rated series"
+statistic: watch counts, heatmap, streaks, averages and admin statistics stay
+session-based.
+
 ---
 
 ## UserMovie
@@ -412,6 +446,7 @@ Statistics
 - Most watched genres
 - Highest rated movie
 - Lowest rated movie
+- Highest rated series
 - Biggest disagreement
 - Average disagreement
 - Rewatch count

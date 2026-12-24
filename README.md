@@ -119,6 +119,18 @@ Then apply them:
 docker compose run --rm api dotnet ef database update
 ```
 
+## Rating a TV series
+
+Movies and episodes are rated per watch session. A whole series is rated once per user, with no session needed:
+
+| Endpoint                          | Purpose                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------- |
+| `GET /api/tv/{tmdbId}/ratings`    | Your rating, those of people you share a group with, and the average       |
+| `PUT /api/tv/{tmdbId}/ratings`    | Create or update your rating: `ratingValue` (1-10) and optional `review`   |
+| `DELETE /api/tv/{tmdbId}/ratings` | Remove your rating                                                         |
+
+The series must have been opened at least once (`GET /api/tv/{tmdbId}`), otherwise these return 404.
+
 ## Production configuration and security
 
 Production runs with `docker compose -f docker-compose.yml -f docker-compose.tunnel.yml` (see `deploy.sh`).
