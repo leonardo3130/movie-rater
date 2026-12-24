@@ -131,6 +131,17 @@ Movies and episodes are rated per watch session. A whole series is rated once pe
 
 The series must have been opened at least once (`GET /api/tv/{tmdbId}`), otherwise these return 404.
 
+## Listing all ratings
+
+`GET /api/ratings` returns rated movies, episodes and whole series together, limited to what the user can see.
+
+| Parameter          | Values                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `mediaType`        | `Movie`, `TvEpisode` or `TvSeries`; all when omitted                                |
+| `groupId`          | Sessions of that group, plus series rated by its members; 403 if you are not in it  |
+| `sort`             | `Recent` (default), `Highest` or `Lowest`, by average rating                        |
+| `page`, `pageSize` | From 1; page size up to 100, default 20                                             |
+
 ## Production configuration and security
 
 Production runs with `docker compose -f docker-compose.yml -f docker-compose.tunnel.yml` (see `deploy.sh`).

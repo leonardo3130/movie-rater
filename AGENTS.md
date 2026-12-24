@@ -423,6 +423,10 @@ sharing a group with the author. They feed only the "highest rated series"
 statistic: watch counts, heatmap, streaks, averages and admin statistics stay
 session-based.
 
+`GET /api/ratings` lists everything rated (movies, episodes and whole series) in
+one paged list, filterable by `mediaType` and `groupId` and sortable by `Recent`,
+`Highest` or `Lowest`. The Ratings page shows it.
+
 ---
 
 ## UserMovie

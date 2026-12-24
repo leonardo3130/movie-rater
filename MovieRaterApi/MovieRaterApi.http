@@ -25,3 +25,8 @@ DELETE {{MovieRaterApi_HostAddress}}/api/tv/1396/ratings
 Authorization: Bearer {{AccessToken}}
 
 ###
+
+GET {{MovieRaterApi_HostAddress}}/api/ratings?sort=Highest&mediaType=TvSeries
+Authorization: Bearer {{AccessToken}}
+
+###
