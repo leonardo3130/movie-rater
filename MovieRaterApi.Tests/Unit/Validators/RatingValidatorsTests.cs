@@ -89,3 +89,40 @@ public class UpdateRatingRequestValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 }
+
+public class UpsertSeriesRatingRequestValidatorTests
+{
+    private readonly UpsertSeriesRatingRequestValidator _sut = new();
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public void ShouldHaveError_WhenRatingValueIsOutOfRange(int value)
+    {
+        var result = _sut.TestValidate(new UpsertSeriesRatingRequestDto { RatingValue = value });
+
+        result.ShouldHaveValidationErrorFor(x => x.RatingValue);
+    }
+
+    [Fact]
+    public void ShouldHaveError_WhenReviewExceedsMaxLength()
+    {
+        var result = _sut.TestValidate(
+            new UpsertSeriesRatingRequestDto { RatingValue = 5, Review = new string('x', 5001) }
+        );
+
+        result.ShouldHaveValidationErrorFor(x => x.Review);
+    }
+
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(10, "Loved it")]
+    public void ShouldNotHaveError_WhenValid(int value, string? review)
+    {
+        var result = _sut.TestValidate(
+            new UpsertSeriesRatingRequestDto { RatingValue = value, Review = review }
+        );
+
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+}

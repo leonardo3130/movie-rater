@@ -23,6 +23,19 @@ public static class AccessQueryExtensions
             || (ws.GroupId != null && ws.Group!.UserGroups.Any(ug => ug.UserId == userId))
         );
 
+    /// <summary>
+    /// A media rating belongs to no group: it is visible to its author and to everyone who
+    /// shares at least one group with them.
+    /// </summary>
+    public static IQueryable<MediaRating> VisibleTo(
+        this IQueryable<MediaRating> ratings,
+        Guid userId
+    ) =>
+        ratings.Where(r =>
+            r.UserId == userId
+            || r.User.UserGroups.Any(ug => ug.Group.UserGroups.Any(o => o.UserId == userId))
+        );
+
     public static Task<bool> IsGroupMemberAsync(
         this ApplicationDbContext db,
         Guid groupId,
