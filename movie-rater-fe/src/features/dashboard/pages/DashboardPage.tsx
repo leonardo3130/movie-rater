@@ -12,6 +12,7 @@ import {
   Zap,
   ThumbsUp,
   ThumbsDown,
+  Tv,
   Film,
   Gauge,
   UsersRound
@@ -165,7 +166,7 @@ function MovieHighlightCard({
 }: {
   icon: React.ComponentType<{ className?: string }>
   label: string
-  movie: MovieStatDto | null
+  movie: (Pick<MovieStatDto, 'title' | 'averageRating'> & { watchedCount?: number }) | null
   colorClass: string
   iconBg: string
   emptyLabel: string
@@ -192,7 +193,7 @@ function MovieHighlightCard({
                     {movie.averageRating.toFixed(1)}
                   </span>
                 </div>
-                {movie.watchedCount > 1 && (
+                {movie.watchedCount !== undefined && movie.watchedCount > 1 && (
                   <Badge variant="secondary" className="text-[0.65rem]">
                     {movie.watchedCount}x
                   </Badge>
@@ -455,7 +456,7 @@ export function DashboardPage() {
                 {t('dashboard.movieHighlights')}
               </h2>
             </motion.div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <MovieHighlightCard
                 icon={ThumbsUp}
                 label={t('dashboard.highlights.highestRated')}
@@ -479,6 +480,14 @@ export function DashboardPage() {
                 colorClass="text-orange-400"
                 iconBg="bg-orange-500/10"
                 emptyLabel={t('dashboard.highlights.rateSameMovies')}
+              />
+              <MovieHighlightCard
+                icon={Tv}
+                label={t('dashboard.highlights.highestRatedSeries')}
+                movie={data.highestRatedSeries}
+                colorClass="text-sky-400"
+                iconBg="bg-sky-500/10"
+                emptyLabel={t('dashboard.highlights.noSeriesRatings')}
               />
             </div>
           </div>

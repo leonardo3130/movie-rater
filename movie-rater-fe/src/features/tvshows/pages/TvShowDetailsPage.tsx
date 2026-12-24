@@ -19,6 +19,7 @@ import { MoviePoster } from '../../movies/components/MoviePoster'
 import { useToggleFavorite } from '../../user-movie/hooks/use-toggle-favorite'
 import { useToggleWatchlist } from '../../user-movie/hooks/use-toggle-watchlist'
 import { useUserMovieStore } from '../../../stores/user-movie-store'
+import { SeriesRatings } from '../components/SeriesRatings'
 import { useTvShowDetails } from '../hooks/use-tv'
 import { cn } from '@/lib/utils'
 import type { TvSeasonSummaryDto } from '@src/types/tv'
@@ -189,6 +190,9 @@ export function TvShowDetailsPage() {
             )}
           </div>
         </motion.div>
+
+        <Separator className="my-6" />
+        <SeriesRatings seriesTmdbId={show.tmdbId} title={show.name} posterUrl={show.posterUrl} />
 
         {show.seasons.length > 0 && (
           <>
