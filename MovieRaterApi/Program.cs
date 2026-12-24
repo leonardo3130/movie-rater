@@ -184,6 +184,7 @@ builder.Services.AddScoped<IMediaEnrichmentService, MediaEnrichmentService>();
 builder.Services.AddScoped<IWatchSessionService, WatchSessionService>();
 builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<ISeriesRatingService, SeriesRatingService>();
+builder.Services.AddScoped<IRatedItemService, RatedItemService>();
 builder.Services.AddScoped<IUserMovieService, UserMovieService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IGroupService, GroupService>();

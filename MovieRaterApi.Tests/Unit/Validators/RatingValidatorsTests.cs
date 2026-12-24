@@ -1,4 +1,5 @@
 using FluentValidation.TestHelper;
+using MovieRaterApi.Data.Entities;
 using MovieRaterApi.Features.Ratings.DTOs;
 using MovieRaterApi.Features.Ratings.Validators;
 
@@ -124,5 +125,42 @@ public class UpsertSeriesRatingRequestValidatorTests
         );
 
         result.ShouldNotHaveAnyValidationErrors();
+    }
+}
+
+public class RatedItemsQueryValidatorTests
+{
+    private readonly RatedItemsQueryValidator _sut = new();
+
+    [Fact]
+    public void ShouldNotHaveError_ForDefaults()
+    {
+        _sut.TestValidate(new RatedItemsQueryDto()).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData(MediaType.TvSeason)]
+    [InlineData((MediaType)99)]
+    public void ShouldHaveError_WhenMediaTypeCannotBeRated(MediaType type)
+    {
+        _sut.TestValidate(new RatedItemsQueryDto { MediaType = type })
+            .ShouldHaveValidationErrorFor(x => x.MediaType);
+    }
+
+    [Fact]
+    public void ShouldHaveErrors_WhenSortOrPagingIsOutOfRange()
+    {
+        var result = _sut.TestValidate(
+            new RatedItemsQueryDto
+            {
+                Sort = (RatedItemSort)99,
+                Page = 0,
+                PageSize = 101,
+            }
+        );
+
+        result.ShouldHaveValidationErrorFor(x => x.Sort);
+        result.ShouldHaveValidationErrorFor(x => x.Page);
+        result.ShouldHaveValidationErrorFor(x => x.PageSize);
     }
 }

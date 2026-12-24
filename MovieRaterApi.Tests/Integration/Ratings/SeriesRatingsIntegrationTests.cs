@@ -173,6 +173,97 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
         (await _db.MediaRatings.AnyAsync()).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task RatingsList_MergesSeriesAndSessions_InPostgres()
+    {
+        await SeedSeriesAsync();
+        var (aliceToken, aliceId) = await RegisterAsync("alice");
+        var (bobToken, bobId) = await RegisterAsync("bob");
+        var (outsiderToken, _) = await RegisterAsync("outsider");
+        var groupId = await SeedGroupAsync(aliceId, bobId);
+
+        var movie = new Movie { Id = Guid.NewGuid(), TmdbId = 27205, Title = "Inception" };
+        var season = new TvSeason
+        {
+            Id = Guid.NewGuid(),
+            TmdbId = 1,
+            SeasonNumber = 1,
+            Title = "Season 1",
+            SeriesId = await _db.TvSeries.Select(s => s.Id).SingleAsync(),
+        };
+        var episode = new TvEpisode
+        {
+            Id = Guid.NewGuid(),
+            TmdbId = 2,
+            Title = "Pilot",
+            SeasonNumber = 1,
+            EpisodeNumber = 1,
+            SeasonId = season.Id,
+        };
+        _db.AddRange(movie, season, episode);
+        await _db.SaveChangesAsync();
+
+        Authenticate(aliceToken);
+        await RateSessionAsync(movie.Id, groupId, 8);
+        await RateSessionAsync(episode.Id, groupId, 5);
+        (await PutAsync(aliceToken, 10)).EnsureSuccessStatusCode();
+        (await PutAsync(bobToken, 9)).EnsureSuccessStatusCode();
+
+        Authenticate(bobToken);
+        var all = await ListAsync($"groupId={groupId}&sort=Highest");
+        all.TotalCount.Should().Be(3);
+        all.Items.Select(i => i.Title).Should().Equal("Breaking Bad", "Inception", "Pilot");
+        all.Items[0].AverageRating.Should().Be(9.5);
+        all.Items[0].Ratings.Should().HaveCount(2);
+        all.Items[2].SeriesTitle.Should().Be("Breaking Bad");
+
+        (await ListAsync("")).Items.Select(i => i.Title)
+            .Should()
+            .Equal("Breaking Bad", "Pilot", "Inception");
+        (await ListAsync("mediaType=TvEpisode")).Items.Single().Title.Should().Be("Pilot");
+        var secondPage = await ListAsync("sort=Lowest&page=2&pageSize=2");
+        secondPage.TotalCount.Should().Be(3);
+        secondPage.Items.Single().Title.Should().Be("Breaking Bad");
+
+        (await _client.GetAsync("/api/ratings?mediaType=TvSeason"))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.BadRequest);
+
+        Authenticate(outsiderToken);
+        (await ListAsync("")).TotalCount.Should().Be(0);
+        (await _client.GetAsync($"/api/ratings?groupId={groupId}"))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.Forbidden);
+
+        _client.DefaultRequestHeaders.Authorization = null;
+        (await _client.GetAsync("/api/ratings"))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.Unauthorized);
+    }
+
+    private async Task<RatedItemsResponseDto> ListAsync(string query) =>
+        (await _client.GetFromJsonAsync<RatedItemsResponseDto>($"/api/ratings?{query}"))!;
+
+    private async Task RateSessionAsync(Guid mediaId, Guid groupId, int value)
+    {
+        var created = await _client.PostAsJsonAsync(
+            "/api/watch-sessions",
+            new CreateWatchSessionRequestDto
+            {
+                MediaId = mediaId,
+                GroupId = groupId,
+                WatchedAt = DateTime.UtcNow,
+            }
+        );
+        created.EnsureSuccessStatusCode();
+        var session = await created.Content.ReadFromJsonAsync<WatchSessionResponseDto>();
+        var rated = await _client.PostAsJsonAsync(
+            $"/api/watch-sessions/{session!.Id}/ratings",
+            new CreateRatingRequestDto { RatingValue = value }
+        );
+        rated.EnsureSuccessStatusCode();
+    }
+
     private void Authenticate(string token) =>
         _client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
