@@ -10,6 +10,7 @@ public class DashboardResponseDto
     public List<GenreStatDto> MostWatchedGenres { get; set; } = [];
     public MovieStatDto? HighestRatedMovie { get; set; }
     public MovieStatDto? LowestRatedMovie { get; set; }
+    public SeriesStatDto? HighestRatedSeries { get; set; }
     public MovieStatDto? BiggestDisagreement { get; set; }
     public double AverageDisagreement { get; set; }
     public int RewatchCount { get; set; }
@@ -31,4 +32,11 @@ public class MovieStatDto
     public string Title { get; set; } = string.Empty;
     public double AverageRating { get; set; }
     public int WatchedCount { get; set; }
+}
+
+public class SeriesStatDto
+{
+    public int TmdbId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public double AverageRating { get; set; }
 }

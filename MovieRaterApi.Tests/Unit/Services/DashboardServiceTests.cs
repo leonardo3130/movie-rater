@@ -45,12 +45,54 @@ public class DashboardServiceTests
         result.FavoriteGenres.Should().BeEmpty();
         result.MostWatchedGenres.Should().BeEmpty();
         result.HighestRatedMovie.Should().BeNull();
+        result.HighestRatedSeries.Should().BeNull();
         result.LowestRatedMovie.Should().BeNull();
         result.BiggestDisagreement.Should().BeNull();
         result.AverageDisagreement.Should().Be(0);
         result.RewatchCount.Should().Be(0);
         result.CurrentStreak.Should().Be(0);
         result.LongestStreak.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetDashboardAsync_ReturnsHighestRatedSeries_FromGroupMembersOnly()
+    {
+        var ids = SeedGroupWithUsers(2, "member");
+        var strangerId = Guid.NewGuid();
+        SeedUser(strangerId, "stranger");
+        var goodId = SeedSeries(1396, "Good", []);
+        var weakId = SeedSeries(1399, "Weak", []);
+        SeedSeriesRating(goodId, ids[1], 9);
+        SeedSeriesRating(goodId, ids[2], 8);
+        SeedSeriesRating(weakId, ids[1], 5);
+        SeedSeriesRating(weakId, strangerId, 10);
+
+        var group = await _sut.GetDashboardAsync(ids[1], ids[0]);
+        var personal = await _sut.GetDashboardAsync(ids[2], null);
+
+        group.HighestRatedSeries!.Title.Should().Be("Good");
+        group.HighestRatedSeries.TmdbId.Should().Be(1396);
+        group.HighestRatedSeries.AverageRating.Should().Be(8.5);
+        personal.HighestRatedSeries!.AverageRating.Should().Be(8);
+    }
+
+    [Fact]
+    public async Task GetDashboardAsync_KeepsSeriesRatingsOutOfSessionStatistics()
+    {
+        var ids = SeedGroupWithUsers(2, "member");
+        var seriesId = SeedSeries(1396, "Series", ["Drama"]);
+        SeedSeriesRating(seriesId, ids[1], 10);
+        SeedSeriesRating(seriesId, ids[2], 2);
+
+        var result = await _sut.GetDashboardAsync(ids[1], ids[0]);
+
+        result.HighestRatedSeries.Should().NotBeNull();
+        result.MoviesWatched.Should().Be(0);
+        result.AverageRating.Should().Be(0);
+        result.HighestRatedMovie.Should().BeNull();
+        result.BiggestDisagreement.Should().BeNull();
+        result.FavoriteGenres.Should().BeEmpty();
+        result.CurrentStreak.Should().Be(0);
     }
 
     [Fact]
@@ -463,6 +505,22 @@ public class DashboardServiceTests
         );
         _db.SaveChanges();
         return id;
+    }
+
+    private void SeedSeriesRating(Guid seriesId, Guid userId, int ratingValue)
+    {
+        _db.MediaRatings.Add(
+            new MediaRating
+            {
+                Id = Guid.NewGuid(),
+                MediaId = seriesId,
+                UserId = userId,
+                RatingValue = ratingValue,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            }
+        );
+        _db.SaveChanges();
     }
 
     private void SeedRating(Guid sessionId, Guid userId, int ratingValue)

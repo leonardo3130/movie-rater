@@ -1,0 +1,253 @@
+using System.Net;
+using System.Net.Http.Json;
+using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using MovieRaterApi.Data;
+using MovieRaterApi.Data.Entities;
+using MovieRaterApi.Features.Authentication.DTOs;
+using MovieRaterApi.Features.Dashboard.DTOs;
+using MovieRaterApi.Features.Ratings.DTOs;
+using MovieRaterApi.Features.WatchSessions.DTOs;
+using Testcontainers.PostgreSql;
+
+namespace MovieRaterApi.Tests.Integration.Ratings;
+
+public class SeriesRatingsIntegrationTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgresContainer;
+    private WebApplicationFactory<Program> _factory = null!;
+    private HttpClient _client = null!;
+    private ApplicationDbContext _db = null!;
+
+    public SeriesRatingsIntegrationTests()
+    {
+        _postgresContainer = new PostgreSqlBuilder("postgres:17")
+            .WithCleanUp(true)
+            .WithDatabase("movierater_test")
+            .WithUsername("postgres")
+            .WithPassword("postgres")
+            .Build();
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _postgresContainer.StartAsync();
+
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting(
+                "ConnectionStrings:DefaultConnection",
+                _postgresContainer.GetConnectionString()
+            );
+            builder.UseSetting("Jwt:Issuer", "MovieRaterApi");
+            builder.UseSetting("Jwt:Audience", "MovieRaterWeb");
+            builder.UseSetting("Jwt:AccessTokenMinutes", "15");
+            builder.UseSetting("Jwt:RefreshTokenDays", "30");
+            builder.UseSetting(
+                "Jwt:SigningKey",
+                "test-signing-key-that-is-at-least-32-characters-long-for-testing"
+            );
+
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d =>
+                    d.ServiceType == typeof(DbContextOptions<ApplicationDbContext>)
+                );
+                if (descriptor is not null)
+                    services.Remove(descriptor);
+
+                services.AddDbContext<ApplicationDbContext>(options =>
+                    options.UseNpgsql(_postgresContainer.GetConnectionString())
+                );
+            });
+        });
+
+        _client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions
+            {
+                HandleCookies = true,
+                BaseAddress = new Uri("https://localhost"),
+            }
+        );
+
+        var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
+        optionsBuilder.UseNpgsql(_postgresContainer.GetConnectionString());
+        _db = new ApplicationDbContext(optionsBuilder.Options);
+        _db.Database.EnsureCreated();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _db.DisposeAsync();
+        _client.Dispose();
+        _factory.Dispose();
+        await _postgresContainer.DisposeAsync();
+    }
+
+    private const int SeriesTmdbId = 1396;
+    private const string Url = "/api/tv/1396/ratings";
+
+    [Fact]
+    public async Task Partners_CanRateEditAndRemove_WhileOutsidersSeeNothing()
+    {
+        await SeedSeriesAsync();
+        var (aliceToken, aliceId) = await RegisterAsync("alice");
+        var (bobToken, bobId) = await RegisterAsync("bob");
+        var (outsiderToken, _) = await RegisterAsync("outsider");
+        await SeedGroupAsync(aliceId, bobId);
+
+        (await PutAsync(aliceToken, 7, "Good")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await PutAsync(aliceToken, 9, "Grew on me")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await PutAsync(bobToken, 6)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var seenByBob = await GetAsync(bobToken);
+        seenByBob.MyRating!.RatingValue.Should().Be(6);
+        seenByBob.AverageRating.Should().Be(7.5);
+        seenByBob.Ratings.Should().HaveCount(2);
+        seenByBob.Ratings.Single(r => r.UserId == aliceId).Review.Should().Be("Grew on me");
+
+        var seenByOutsider = await GetAsync(outsiderToken);
+        seenByOutsider.Ratings.Should().BeEmpty();
+        seenByOutsider.AverageRating.Should().BeNull();
+
+        Authenticate(aliceToken);
+        (await _client.DeleteAsync(Url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.DeleteAsync(Url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await GetAsync(bobToken)).Ratings.Should().ContainSingle().Which.UserId.Should().Be(bobId);
+    }
+
+    [Fact]
+    public async Task RatingASeries_DoesNotCountAsAWatchSession()
+    {
+        await SeedSeriesAsync();
+        var (token, userId) = await RegisterAsync("alice");
+        var groupId = await SeedGroupAsync(userId);
+
+        (await PutAsync(token, 9)).EnsureSuccessStatusCode();
+
+        var dashboard = await _client.GetFromJsonAsync<DashboardResponseDto>(
+            $"/api/dashboard/{groupId}"
+        );
+        dashboard!.HighestRatedSeries!.Title.Should().Be("Breaking Bad");
+        dashboard.HighestRatedSeries.AverageRating.Should().Be(9);
+        dashboard.MoviesWatched.Should().Be(0);
+        dashboard.AverageRating.Should().Be(0);
+
+        var heatmap = await _client.GetFromJsonAsync<HeatmapResponseDto>(
+            $"/api/watch-sessions/heatmap?days=30&groupId={groupId}"
+        );
+        heatmap!.DailyCounts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ConcurrentFirstRatings_StoreASingleRow()
+    {
+        await SeedSeriesAsync();
+        var (token, userId) = await RegisterAsync("alice");
+
+        var responses = await Task.WhenAll(
+            Enumerable.Range(1, 8).Select(value => PutAsync(token, value))
+        );
+
+        responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.OK);
+        (await _db.MediaRatings.CountAsync(r => r.UserId == userId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task InvalidRequests_AreRejected()
+    {
+        (await _client.GetAsync(Url)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var (token, _) = await RegisterAsync("alice");
+        (await PutAsync(token, 8)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await SeedSeriesAsync();
+        (await PutAsync(token, 0)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await PutAsync(token, 11)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await PutAsync(token, 5, new string('x', 5001)))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.BadRequest);
+        (await _db.MediaRatings.AnyAsync()).Should().BeFalse();
+    }
+
+    private void Authenticate(string token) =>
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+    private Task<HttpResponseMessage> PutAsync(string token, int value, string? review = null)
+    {
+        Authenticate(token);
+        return _client.PutAsJsonAsync(
+            Url,
+            new UpsertSeriesRatingRequestDto { RatingValue = value, Review = review }
+        );
+    }
+
+    private async Task<SeriesRatingsResponseDto> GetAsync(string token)
+    {
+        Authenticate(token);
+        return (await _client.GetFromJsonAsync<SeriesRatingsResponseDto>(Url))!;
+    }
+
+    private async Task<(string Token, Guid UserId)> RegisterAsync(string username)
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/api/auth/register",
+            new RegisterRequestDto
+            {
+                Username = username,
+                Email = $"{username}@test.com",
+                Password = "Password123!",
+            }
+        );
+        response.EnsureSuccessStatusCode();
+        var auth = await response.Content.ReadFromJsonAsync<AuthResponseDto>();
+        var userId = await _db
+            .Users.Where(u => u.Username == username)
+            .Select(u => u.Id)
+            .SingleAsync();
+        return (auth!.AccessToken, userId);
+    }
+
+    private async Task SeedSeriesAsync()
+    {
+        _db.TvSeries.Add(
+            new TvSeries
+            {
+                Id = Guid.NewGuid(),
+                TmdbId = SeriesTmdbId,
+                Title = "Breaking Bad",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+            }
+        );
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task<Guid> SeedGroupAsync(params Guid[] memberIds)
+    {
+        var groupId = Guid.NewGuid();
+        _db.Groups.Add(
+            new Group
+            {
+                Id = groupId,
+                Name = "Group",
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
+        foreach (var memberId in memberIds)
+            _db.UserGroups.Add(
+                new UserGroup
+                {
+                    Id = Guid.NewGuid(),
+                    GroupId = groupId,
+                    UserId = memberId,
+                }
+            );
+        await _db.SaveChangesAsync();
+        return groupId;
+    }
+}

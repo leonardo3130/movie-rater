@@ -96,6 +96,8 @@ public class DashboardService : IDashboardService
             };
         }
 
+        var highestRatedSeries = await GetHighestRatedSeriesAsync(userId, groupId);
+
         var disagreementInfo = await GetDisagreementInfoAsync(userId, groupId);
 
         var rewatchCount = sessions
@@ -123,12 +125,47 @@ public class DashboardService : IDashboardService
             MostWatchedGenres = mostWatchedGenres,
             HighestRatedMovie = highestRated,
             LowestRatedMovie = lowestRated,
+            HighestRatedSeries = highestRatedSeries,
             BiggestDisagreement = disagreementInfo.BiggestDisagreement,
             AverageDisagreement = disagreementInfo.AverageDisagreement,
             RewatchCount = rewatchCount,
             CurrentStreak = streaks.CurrentStreak,
             LongestStreak = streaks.LongestStreak,
         };
+    }
+
+    /// <summary>
+    /// Uses only whole-series ratings, which are kept out of every session-based statistic.
+    /// For a group, the ratings of all its current members count.
+    /// </summary>
+    private async Task<SeriesStatDto?> GetHighestRatedSeriesAsync(Guid userId, Guid? groupId)
+    {
+        var ratings = _db.MediaRatings.Where(r => r.Media.MediaType == MediaType.TvSeries);
+
+        ratings = groupId is null
+            ? ratings.Where(r => r.UserId == userId)
+            : ratings.Where(r => r.User.UserGroups.Any(ug => ug.GroupId == groupId));
+
+        var highest = await ratings
+            .GroupBy(r => new { r.Media.TmdbId, r.Media.Title })
+            .Select(g => new
+            {
+                g.Key.TmdbId,
+                g.Key.Title,
+                Average = g.Average(r => r.RatingValue),
+            })
+            .OrderByDescending(s => s.Average)
+            .ThenBy(s => s.Title)
+            .FirstOrDefaultAsync();
+
+        return highest is null
+            ? null
+            : new SeriesStatDto
+            {
+                TmdbId = highest.TmdbId,
+                Title = highest.Title,
+                AverageRating = Math.Round(highest.Average, 2),
+            };
     }
 
     private async Task<List<GenreStatDto>> GetFavoriteGenresAsync(Guid userId, Guid? groupId)
