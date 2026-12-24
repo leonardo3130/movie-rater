@@ -25,6 +25,7 @@ import {
   LogOut,
   Clapperboard,
   Clock,
+  Star,
   Library,
   ShieldCheck,
 } from 'lucide-react'
@@ -51,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { icon: Tv, labelKey: 'nav.tvShows', path: '/tv' },
   { icon: Library, labelKey: 'nav.lists', path: '/lists' },
   { icon: Clock, labelKey: 'nav.watchHistory', path: '/watch-history' },
+  { icon: Star, labelKey: 'nav.ratings', path: '/ratings' },
   { icon: Heart, labelKey: 'nav.favorites', path: '/favorites' },
   { icon: Bookmark, labelKey: 'nav.watchlist', path: '/watchlist' },
   { icon: UserPlus, labelKey: 'nav.invitePartner', path: '/invite' },

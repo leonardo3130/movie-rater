@@ -15,6 +15,7 @@ import { InvitePage } from '../features/groups/pages/InvitePage'
 import { AcceptInvitePage } from '../features/groups/pages/AcceptInvitePage'
 import { WatchHistoryPage } from '../features/movies/pages/WatchHistoryPage'
 import { WatchSessionDetailPage } from '../features/movies/pages/WatchSessionDetailPage'
+import { RatingsPage } from '../features/ratings/pages/RatingsPage'
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
 import { ListsPage } from '../features/movie-lists/pages/ListsPage'
 import { MovieListDetailPage } from '../features/movie-lists/pages/MovieListDetailPage'
@@ -91,6 +92,10 @@ export const router = createBrowserRouter([
           {
             path: '/watch-history/:id',
             element: <WatchSessionDetailPage />,
+          },
+          {
+            path: '/ratings',
+            element: <RatingsPage />,
           },
           {
             path: '/invite',

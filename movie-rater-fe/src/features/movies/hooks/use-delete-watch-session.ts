@@ -12,6 +12,7 @@ export function useDeleteWatchSession() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['watch-sessions'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['ratings'] })
       toast.success(t('movies.toast.sessionDeleted'))
     },
     onError: (error: unknown) => {

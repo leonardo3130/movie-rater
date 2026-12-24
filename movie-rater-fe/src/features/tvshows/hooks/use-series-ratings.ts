@@ -26,6 +26,7 @@ export function useUpsertSeriesRating(seriesTmdbId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: seriesRatingsKey(seriesTmdbId) })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['ratings'] })
       toast.success(t('tv.ratings.saved'))
     },
     onError: (error: unknown) => {
@@ -42,6 +43,7 @@ export function useDeleteSeriesRating(seriesTmdbId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: seriesRatingsKey(seriesTmdbId) })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['ratings'] })
       toast.success(t('tv.ratings.removed'))
     },
     onError: (error: unknown) => {

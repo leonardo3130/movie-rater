@@ -14,6 +14,7 @@ export function useUpdateRating() {
       queryClient.invalidateQueries({ queryKey: ['watch-sessions', variables.watchSessionId] })
       queryClient.invalidateQueries({ queryKey: ['watch-sessions'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['ratings'] })
       toast.success(t('movies.toast.ratingUpdated'))
     },
     onError: (error: unknown) => {

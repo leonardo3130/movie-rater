@@ -34,3 +34,37 @@ export interface UpsertSeriesRatingRequestDto {
   ratingValue: number
   review?: string | null
 }
+
+export type RatedMediaType = 'Movie' | 'TvEpisode' | 'TvSeries'
+export type RatedItemSort = 'Recent' | 'Highest' | 'Lowest'
+
+export interface RatedItemsQueryDto {
+  mediaType?: RatedMediaType
+  groupId?: string
+  sort: RatedItemSort
+  page: number
+  pageSize: number
+}
+
+export interface RatedItemDto {
+  mediaType: RatedMediaType
+  /** Null for series, which are rated without a session */
+  watchSessionId: string | null
+  mediaId: string
+  tmdbId: number
+  title: string
+  posterUrl: string | null
+  seriesTitle: string | null
+  seasonNumber: number | null
+  episodeNumber: number | null
+  ratedAt: string
+  averageRating: number
+  ratings: RatingResponseDto[]
+}
+
+export interface RatedItemsResponseDto {
+  items: RatedItemDto[]
+  totalCount: number
+  page: number
+  pageSize: number
+}

@@ -6,6 +6,8 @@ import type {
   UpdateRatingRequestDto,
   SeriesRatingsResponseDto,
   UpsertSeriesRatingRequestDto,
+  RatedItemsQueryDto,
+  RatedItemsResponseDto,
 } from '@src/types/rating'
 
 export function createRating(watchSessionId: string, data: CreateRatingRequestDto) {
@@ -40,4 +42,8 @@ export function upsertSeriesRating(seriesTmdbId: number, data: UpsertSeriesRatin
 
 export function deleteSeriesRating(seriesTmdbId: number) {
   return client.delete<void>(`/api/tv/${seriesTmdbId}/ratings`).then((r) => r.data)
+}
+
+export function getRatedItems(params: RatedItemsQueryDto) {
+  return client.get<RatedItemsResponseDto>('/api/ratings', { params }).then((r) => r.data)
 }
