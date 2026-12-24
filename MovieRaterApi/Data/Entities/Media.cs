@@ -17,6 +17,7 @@ public abstract class Media
 
     public ICollection<MediaGenre> MediaGenres { get; set; } = new List<MediaGenre>();
     public ICollection<WatchSession> WatchSessions { get; set; } = new List<WatchSession>();
+    public ICollection<MediaRating> MediaRatings { get; set; } = new List<MediaRating>();
     public ICollection<UserMedia> UserMedias { get; set; } = new List<UserMedia>();
     public ICollection<MediaListMedia> MediaListMedias { get; set; } = new List<MediaListMedia>();
 }

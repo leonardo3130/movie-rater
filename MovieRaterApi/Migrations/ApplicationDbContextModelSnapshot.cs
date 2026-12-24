@@ -200,6 +200,41 @@ namespace MovieRaterApi.Migrations
                     b.ToTable("MediaListMedias");
                 });
 
+            modelBuilder.Entity("MovieRaterApi.Data.Entities.MediaRating", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("MediaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("RatingValue")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Review")
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MediaId");
+
+                    b.HasIndex("UserId", "MediaId")
+                        .IsUnique();
+
+                    b.ToTable("MediaRatings");
+                });
+
             modelBuilder.Entity("MovieRaterApi.Data.Entities.MovieList", b =>
                 {
                     b.Property<Guid>("Id")
@@ -612,6 +647,25 @@ namespace MovieRaterApi.Migrations
                     b.Navigation("MediaList");
                 });
 
+            modelBuilder.Entity("MovieRaterApi.Data.Entities.MediaRating", b =>
+                {
+                    b.HasOne("MovieRaterApi.Data.Entities.Media", "Media")
+                        .WithMany("MediaRatings")
+                        .HasForeignKey("MediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MovieRaterApi.Data.Entities.User", "User")
+                        .WithMany("MediaRatings")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Media");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MovieRaterApi.Data.Entities.MovieList", b =>
                 {
                     b.HasOne("MovieRaterApi.Data.Entities.User", "OwnerUser")
@@ -789,6 +843,8 @@ namespace MovieRaterApi.Migrations
 
                     b.Navigation("MediaListMedias");
 
+                    b.Navigation("MediaRatings");
+
                     b.Navigation("UserMedias");
 
                     b.Navigation("WatchSessions");
@@ -804,6 +860,8 @@ namespace MovieRaterApi.Migrations
             modelBuilder.Entity("MovieRaterApi.Data.Entities.User", b =>
                 {
                     b.Navigation("CreatedWatchSessions");
+
+                    b.Navigation("MediaRatings");
 
                     b.Navigation("MovieLists");
 

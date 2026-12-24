@@ -20,6 +20,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<MediaGenre> MediaGenres => Set<MediaGenre>();
     public DbSet<WatchSession> WatchSessions => Set<WatchSession>();
     public DbSet<Rating> Ratings => Set<Rating>();
+    public DbSet<MediaRating> MediaRatings => Set<MediaRating>();
     public DbSet<UserMedia> UserMedias => Set<UserMedia>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
@@ -160,6 +161,24 @@ public class ApplicationDbContext : DbContext
             entity
                 .HasOne(e => e.User)
                 .WithMany(u => u.Ratings)
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MediaRating>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.RatingValue).IsRequired();
+            entity.Property(e => e.Review).HasMaxLength(5000);
+            entity.HasIndex(e => new { e.UserId, e.MediaId }).IsUnique();
+            entity
+                .HasOne(e => e.Media)
+                .WithMany(m => m.MediaRatings)
+                .HasForeignKey(e => e.MediaId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity
+                .HasOne(e => e.User)
+                .WithMany(u => u.MediaRatings)
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });

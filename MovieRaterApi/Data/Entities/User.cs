@@ -11,6 +11,7 @@ public class User
     public DateTime UpdatedAt { get; set; }
 
     public ICollection<Rating> Ratings { get; set; } = new List<Rating>();
+    public ICollection<MediaRating> MediaRatings { get; set; } = new List<MediaRating>();
     public ICollection<UserMedia> UserMedias { get; set; } = new List<UserMedia>();
     public ICollection<UserGroup> UserGroups { get; set; } = new List<UserGroup>();
     public ICollection<WatchSession> CreatedWatchSessions { get; set; } = new List<WatchSession>();
