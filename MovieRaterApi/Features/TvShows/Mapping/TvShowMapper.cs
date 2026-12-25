@@ -7,6 +7,8 @@ namespace MovieRaterApi.Features.TvShows.Mapping;
 
 public static class TvShowMapper
 {
+    private const int SpecialsSeasonNumber = 0;
+
     public static TvShowSummaryDto ToSummary(
         TmdbSearchTvItem item,
         string? posterUrl,
@@ -69,9 +71,17 @@ public static class TvShowMapper
             Genres = details
                 .Genres.Select(g => new GenreDto { TmdbId = g.Id, Name = g.Name })
                 .ToList(),
-            Seasons = details.Seasons.Select(s => ToSeasonSummary(s, baseUrl)).ToList(),
+            Seasons = details
+                .Seasons.Where(s => !IsEmptySpecials(s))
+                .Select(s => ToSeasonSummary(s, baseUrl))
+                .ToList(),
         };
     }
+
+    // TMDB keeps specials in season 0 and may return it even when it has no episodes.
+    // Other empty seasons are kept: they are usually announced but not yet aired.
+    private static bool IsEmptySpecials(TmdbTvSeasonSummary season) =>
+        season.SeasonNumber == SpecialsSeasonNumber && season.EpisodeCount == 0;
 
     public static TvSeasonSummaryDto ToSeasonSummary(
         TmdbTvSeasonSummary season,

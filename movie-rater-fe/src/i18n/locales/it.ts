@@ -274,6 +274,7 @@ export const it: Messages = {
       lastAirDate: 'Ultima messa in onda: {date}',
       seasons: 'Stagioni',
       seasonNumber: 'Stagione {number}',
+      specials: 'Speciali',
     },
     ratings: {
       heading: 'Voti alla serie',
@@ -302,6 +303,7 @@ export const it: Messages = {
       notFound: 'Episodio non trovato',
       seriesFallback: 'Serie',
       season: 'Stagione {number}',
+      specials: 'Speciali',
     },
     card: {
       addToFavorites: 'Aggiungi ai preferiti',

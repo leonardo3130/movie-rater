@@ -276,6 +276,52 @@ public class TvServiceTests
         result.Seasons[0].PosterUrl.Should().Be("https://image.tmdb.org/t/p/w342/s1.jpg");
     }
 
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(0, 9, true)]
+    [InlineData(3, 0, true)]
+    public async Task GetTvShowDetailsAsync_ShouldOmitOnlyEmptySpecialsSeason(
+        int seasonNumber,
+        int episodeCount,
+        bool expectedInResult
+    )
+    {
+        var db = TestHelpers.CreateInMemoryDbContext();
+        var sut = CreateSut(db);
+
+        var details = new TmdbTvShowDetails
+        {
+            Id = 84958,
+            Name = "Loki",
+            Seasons =
+            [
+                new TmdbTvSeasonSummary
+                {
+                    Id = 1,
+                    SeasonNumber = seasonNumber,
+                    EpisodeCount = episodeCount,
+                },
+                new TmdbTvSeasonSummary
+                {
+                    Id = 2,
+                    SeasonNumber = 1,
+                    EpisodeCount = 6,
+                },
+            ],
+        };
+
+        _tmdbMock
+            .Setup(t =>
+                t.GetTvShowDetailsAsync(It.IsAny<TmdbTvDetailsQuery>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(details);
+
+        var result = await sut.GetTvShowDetailsAsync(84958, null);
+
+        result.Seasons.Should().Contain(s => s.SeasonNumber == 1);
+        result.Seasons.Any(s => s.SeasonNumber == seasonNumber).Should().Be(expectedInResult);
+    }
+
     [Fact]
     public async Task GetTvShowDetailsAsync_ShouldInsertSeriesIntoDatabase()
     {
