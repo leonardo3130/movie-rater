@@ -7,8 +7,7 @@ import {
 } from '@/components/ui/select'
 import type { GroupDto } from '@src/types/groups'
 import { useI18n } from '@src/i18n/use-i18n'
-
-const MEMBER_COLORS = ['bg-[#c98a2b]', 'bg-[#3e8e7e]', 'bg-[#c4657a]', 'bg-[#5b8ac4]', 'bg-[#a3a04a]']
+import { MemberAvatar } from '../../groups/components/MemberAvatar'
 
 interface GroupBarProps {
   groups: GroupDto[]
@@ -38,14 +37,9 @@ export function GroupBar({ groups, selected, onSelect }: GroupBarProps) {
         </SelectContent>
       </Select>
       <ul className="flex flex-wrap gap-2">
-        {selected.users.map((user, i) => (
-          <li
-            key={user.id}
-            title={user.username}
-            className={`flex size-10 items-center justify-center rounded-lg text-lg font-extrabold text-background ${MEMBER_COLORS[i % MEMBER_COLORS.length]}`}
-          >
-            <span aria-hidden="true">{user.username.charAt(0).toUpperCase()}</span>
-            <span className="sr-only">{user.username}</span>
+        {selected.users.map((user) => (
+          <li key={user.id}>
+            <MemberAvatar userId={user.id} username={user.username} className="size-10 text-lg" />
           </li>
         ))}
       </ul>

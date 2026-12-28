@@ -1,56 +1,38 @@
-import { motion } from 'framer-motion'
+import type { ReactNode } from 'react'
 import { useI18n } from '@src/i18n/use-i18n'
+import { CinemaScene } from '../../layout/components/CinemaScene'
+import { PopcornLogo } from '../../layout/components/PopcornLogo'
 
-interface Props {
-  children: React.ReactNode
+interface AuthLayoutProps {
+  children: ReactNode
   title: string
   subtitle?: string
 }
 
-export function AuthLayout({ children, title, subtitle }: Props) {
+/** Sign-in pages: a panel in front of an empty theater, before the movie starts. */
+export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   const { t } = useI18n()
-  return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <div className="relative hidden flex-1 items-center justify-center overflow-hidden bg-linear-to-br from-primary/20 via-background to-primary/10 md:flex">
-        <div className="max-w-md space-y-4 px-8 text-center">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            className="font-heading text-4xl font-bold tracking-tight"
-          >
-            {t('app.brand')}
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15, ease: 'easeOut' }}
-            className="text-muted-foreground"
-          >
-            {t('app.tagline')}
-          </motion.p>
-        </div>
-      </div>
 
-      <motion.div
-        initial={{ opacity: 0, x: 20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="flex flex-1 items-center justify-center px-4 py-12 md:px-8"
-      >
-        <div className="w-full max-w-sm space-y-6">
-          <div className="text-center md:text-left">
-            <h1 className="font-heading text-2xl font-bold tracking-tight md:hidden">
-              {t('app.brand')}
-            </h1>
-            <h2 className="text-xl font-semibold">{title}</h2>
-            {subtitle && (
-              <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-            )}
-          </div>
-          {children}
-        </div>
-      </motion.div>
+  return (
+    <div className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-7 px-4 py-10">
+      <div aria-hidden="true" className="fixed inset-0 -z-10">
+        <CinemaScene seated={0} />
+        <div className="absolute inset-0 bg-background/45" />
+      </div>
+      <div className="w-full max-w-md rounded-lg bg-background/95 px-6 py-9 sm:px-10">
+        <p className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+          <PopcornLogo className="h-9" />
+          {t('app.brand')}
+        </p>
+        <h1 className="mt-7 text-4xl leading-none font-extrabold tracking-[-0.035em] text-balance">
+          {title}
+        </h1>
+        {subtitle && <p className="mt-2.5 text-base text-muted-foreground">{subtitle}</p>}
+        <div className="mt-7 space-y-6">{children}</div>
+      </div>
+      <p className="max-w-md text-center text-base text-balance text-foreground/85">
+        {t('app.tagline')}
+      </p>
     </div>
   )
 }

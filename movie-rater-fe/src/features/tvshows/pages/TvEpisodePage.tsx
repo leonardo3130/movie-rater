@@ -1,18 +1,16 @@
-import { useParams, Link } from 'react-router'
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar, Clock, Star, Eye, Heart, Bookmark } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
+import { useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { WatchAndRateDialogs } from '../../movies/components/WatchAndRateDialogs'
-import { useToggleFavorite } from '../../user-movie/hooks/use-toggle-favorite'
-import { useToggleWatchlist } from '../../user-movie/hooks/use-toggle-watchlist'
-import { useUserMovieStore } from '../../../stores/user-movie-store'
-import { useTvEpisode } from '../hooks/use-tv'
-import { cn } from '@/lib/utils'
 import { useI18n } from '@src/i18n/use-i18n'
+import { useUserMovieStore } from '@src/stores/user-movie-store'
+import { BackLink } from '../../layout/components/BackLink'
+import { AverageRating } from '../../movies/components/AverageRating'
+import { WatchAndRateDialogs } from '../../movies/components/WatchAndRateDialogs'
+import { WatchSessionEpisodeLabel } from '../../movies/components/WatchSessionEpisodeLabel'
+import { HeroToggles } from '../../user-movie/components/HeroToggles'
+import { TvHero } from '../components/TvHero'
+import { TvPageNotFound, TvPageSkeleton } from '../components/TvPageStatus'
+import { useTvEpisode } from '../hooks/use-tv'
 
 export function TvEpisodePage() {
   const { tmdbId, seasonNumber, episodeNumber } = useParams<{
@@ -20,160 +18,84 @@ export function TvEpisodePage() {
     seasonNumber: string
     episodeNumber: string
   }>()
-  const { t, formatDate } = useI18n()
-  const tmdbIdNumber = tmdbId ? Number(tmdbId) : null
-  const seasonNumberValue = seasonNumber ? Number(seasonNumber) : null
-  const episodeNumberValue = episodeNumber ? Number(episodeNumber) : null
-  const { data: episode, isLoading, isError } = useTvEpisode(
-    tmdbIdNumber,
-    seasonNumberValue,
-    episodeNumberValue,
+  const { t, formatDate, formatRuntime } = useI18n()
+  const { data: episode, isError } = useTvEpisode(
+    tmdbId ? Number(tmdbId) : null,
+    seasonNumber ? Number(seasonNumber) : null,
+    episodeNumber ? Number(episodeNumber) : null,
   )
-  const toggleFavorite = useToggleFavorite()
-  const toggleWatchlist = useToggleWatchlist()
   const favoriteIds = useUserMovieStore((s) => s.favoriteIds)
   const watchlistIds = useUserMovieStore((s) => s.watchlistIds)
-  const [wsDialogOpen, setWsDialogOpen] = useState(false)
+  const [watchOpen, setWatchOpen] = useState(false)
 
-  if (isLoading) {
-    return (
-      <div className="p-6 space-y-4">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-56 w-full rounded-lg" />
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-3/4" />
-      </div>
-    )
-  }
+  if (isError) return <TvPageNotFound message={t('tv.episode.notFound')} />
+  if (!episode) return <TvPageSkeleton />
 
-  if (isError || !episode) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-muted-foreground">{t('tv.episode.notFound')}</p>
-      </div>
-    )
-  }
-
-  const isFavorite = episode.isFavorite || favoriteIds.has(episode.id)
-  const isInWatchlist = episode.isInWatchlist || watchlistIds.has(episode.id)
+  const summary = [
+    episode.airDate &&
+      formatDate(new Date(episode.airDate), { year: 'numeric', month: 'long', day: 'numeric' }),
+    episode.runtime && formatRuntime(episode.runtime),
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   return (
     <div>
-      <div className="p-6 space-y-6">
-        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-          <Link
-            to={`/tv/${episode.seriesTmdbId}`}
-            className="flex items-center gap-1 hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="size-4" />
-            {episode.seriesTitle ?? t('tv.episode.seriesFallback')}
-          </Link>
-          <span>/</span>
-          <Link
-            to={`/tv/${episode.seriesTmdbId}/season/${episode.seasonNumber}`}
-            className="hover:text-foreground transition-colors"
-          >
-            {episode.seasonNumber === 0
-              ? t('tv.episode.specials')
-              : t('tv.episode.season', { number: episode.seasonNumber })}
-          </Link>
-        </div>
+      <TvHero
+        title={episode.name}
+        backdropUrl={episode.stillUrl}
+        navigation={
+          <>
+            <BackLink to={`/tv/${episode.seriesTmdbId}`}>
+              {episode.seriesTitle ?? t('tv.episode.seriesFallback')}
+            </BackLink>
+            <BackLink to={`/tv/${episode.seriesTmdbId}/season/${episode.seasonNumber}`}>
+              {episode.seasonNumber === 0
+                ? t('tv.episode.specials')
+                : t('tv.episode.season', { number: episode.seasonNumber })}
+            </BackLink>
+          </>
+        }
+        subtitle={
+          <WatchSessionEpisodeLabel
+            seriesTitle={episode.seriesTitle}
+            seasonNumber={episode.seasonNumber}
+            episodeNumber={episode.episodeNumber}
+          />
+        }
+        actions={
+          <>
+            <Button size="lg" onClick={() => setWatchOpen(true)}>
+              {t('movies.details.markAsWatched')}
+            </Button>
+            <HeroToggles
+              movieId={episode.id}
+              isFavorite={episode.isFavorite || favoriteIds.has(episode.id)}
+              isInWatchlist={episode.isInWatchlist || watchlistIds.has(episode.id)}
+            />
+          </>
+        }
+      />
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-xl border border-border/50"
-        >
-          {episode.stillUrl ? (
-            <div className="relative aspect-video">
-              <img
-                src={episode.stillUrl}
-                alt={episode.name}
-                className="size-full object-cover"
-              />
-            </div>
-          ) : (
-            <div className="aspect-video bg-muted" />
+      <div className="grid gap-x-14 gap-y-8 px-6 pt-4 pb-24 md:grid-cols-[2fr_1fr]">
+        <div className="space-y-2.5">
+          {summary && <p className="text-base text-muted-foreground">{summary}</p>}
+          {episode.overview && (
+            <p className="max-w-prose text-lg leading-relaxed text-pretty break-words">
+              {episode.overview}
+            </p>
           )}
-
-          <div className="p-6 space-y-4">
-            <div>
-              <Badge variant="secondary" className="mb-2">
-                S{episode.seasonNumber}E{episode.episodeNumber}
-              </Badge>
-              <h1 className="font-heading text-2xl font-bold break-words">{episode.name}</h1>
-              <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
-                {episode.airDate && (
-                  <span className="flex items-center gap-1">
-                    <Calendar className="size-3" />
-                    {formatDate(new Date(episode.airDate), {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </span>
-                )}
-                {episode.runtime != null && (
-                  <span className="flex items-center gap-1">
-                    <Clock className="size-3" />
-                    {t('movies.details.runtimeMinutes', { minutes: episode.runtime })}
-                  </span>
-                )}
-                <span className="flex items-center gap-1">
-                  <Star className="size-3 fill-gold text-gold" />
-                  {episode.voteAverage.toFixed(1)}
-                </span>
-              </div>
-            </div>
-
-{episode.overview && (
-                <>
-                  <Separator />
-                  <div>
-                    <h2 className="font-heading text-sm font-medium text-muted-foreground mb-1">
-                      {t('movies.details.overview')}
-                    </h2>
-                    <p className="text-sm leading-relaxed break-words">{episode.overview}</p>
-                  </div>
-                </>
-              )}
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                onClick={() => setWsDialogOpen(true)}
-              >
-                <Eye className="size-4" />
-                {t('movies.details.markAsWatched')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => toggleFavorite.mutate({ movieId: episode.id, value: !isFavorite })}
-              >
-                <Heart className={cn('size-4', isFavorite && 'fill-current text-red-500')} />
-                {isFavorite ? t('movies.details.removeFromFavorites') : t('movies.details.addToFavorites')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => toggleWatchlist.mutate({ movieId: episode.id, value: !isInWatchlist })}
-              >
-                <Bookmark className={cn('size-4', isInWatchlist && 'fill-current text-gold')} />
-                {isInWatchlist ? t('movies.details.removeFromWatchlist') : t('movies.details.addToWatchlist')}
-              </Button>
-            </div>
-          </div>
-        </motion.div>
-
-        <WatchAndRateDialogs
-          open={wsDialogOpen}
-          onOpenChange={setWsDialogOpen}
-          mediaId={episode.id}
-          title={episode.name}
-          posterUrl={episode.stillUrl}
-        />
+        </div>
+        <AverageRating value={episode.voteAverage} />
       </div>
+
+      <WatchAndRateDialogs
+        open={watchOpen}
+        onOpenChange={setWatchOpen}
+        mediaId={episode.id}
+        title={episode.name}
+        posterUrl={episode.stillUrl}
+      />
     </div>
   )
 }

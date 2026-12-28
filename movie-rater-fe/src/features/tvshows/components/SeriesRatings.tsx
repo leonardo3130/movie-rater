@@ -1,19 +1,16 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Pencil, Star, Trash2 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RatingDialog } from '../../movies/components/RatingDialog'
-import { PopcornRating } from '../../movies/components/PopcornRating'
 import { FilterSelect } from '../../ratings/components/FilterSelect'
+import { MemberRating } from '../../ratings/components/MemberRating'
 import { useGroups } from '../../groups/hooks/use-groups'
 import {
   useDeleteSeriesRating,
   useSeriesRatings,
   useUpsertSeriesRating,
 } from '../hooks/use-series-ratings'
-import type { RatingResponseDto } from '@src/types/rating'
 import { useI18n } from '@src/i18n/use-i18n'
 
 // Stands for "no group" in the select, whose values must be strings
@@ -25,7 +22,7 @@ interface SeriesRatingsProps {
 }
 
 export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const { data, isLoading, isError, refetch } = useSeriesRatings(seriesTmdbId)
   const groups = useGroups()
   const upsertRating = useUpsertSeriesRating(seriesTmdbId)
@@ -58,19 +55,31 @@ export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
   const ready = !!data && !groups.isLoading
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-heading text-lg font-medium tracking-tight flex items-center gap-2">
-          <Star className="size-4 text-muted-foreground" />
-          {t('tv.ratings.heading')}
-        </h2>
-        {current && (
-          <Badge variant="secondary">
-            {t('tv.ratings.average', { value: current.averageRating.toFixed(1) })}
-          </Badge>
-        )}
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div>
+          <div className="flex items-baseline gap-4">
+            <h2 className="text-2xl font-bold tracking-tight">{t('tv.ratings.heading')}</h2>
+            {current && (
+              <span
+                title={t('ratings.average')}
+                className="text-5xl leading-none font-extrabold tracking-tight text-gold tabular-nums"
+              >
+                {formatNumber(current.averageRating, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}
+              </span>
+            )}
+          </div>
+          {ready && (
+            <p className="mt-1 text-base text-muted-foreground">
+              {groupId === null ? t('tv.ratings.personalHint') : t('tv.ratings.groupHint')}
+            </p>
+          )}
+        </div>
         {ready && (
-          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <FilterSelect
               label={t('common.group')}
               value={scope}
@@ -78,7 +87,6 @@ export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
               onChange={setSelected}
             />
             <Button
-              size="sm"
               className="shrink-0"
               onClick={() => {
                 // Pin the group, so a refetch cannot switch it while rating
@@ -86,23 +94,16 @@ export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
                 setDialogOpen(true)
               }}
             >
-              {myRating ? <Pencil className="size-4" /> : <Star className="size-4" />}
               {myRating ? t('tv.ratings.edit') : t('tv.ratings.rate')}
             </Button>
           </div>
         )}
       </div>
 
-      {ready && (
-        <p className="text-xs text-muted-foreground">
-          {groupId === null ? t('tv.ratings.personalHint') : t('tv.ratings.groupHint')}
-        </p>
-      )}
-
-      {(isLoading || groups.isLoading) && <Skeleton className="h-20 w-full rounded-lg" />}
+      {(isLoading || groups.isLoading) && <Skeleton className="h-20" />}
 
       {isError && (
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-base text-muted-foreground">
           {t('tv.ratings.loadFailed')}
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             {t('common.tryAgain')}
@@ -111,21 +112,38 @@ export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
       )}
 
       {ready && !current && (
-        <p className="text-sm text-muted-foreground">{t('tv.ratings.empty')}</p>
+        <p className="text-base text-muted-foreground">{t('tv.ratings.empty')}</p>
       )}
 
-      {ready && current?.ratings.map((rating) => (
-        <SeriesRatingCard
-          key={rating.id}
-          rating={rating}
-          isMine={rating.id === myRating?.id}
-          removing={deleteRating.isPending}
-          onRemove={() => {
-            setSelected(scope)
-            deleteRating.mutate(groupId)
-          }}
-        />
-      ))}
+      {ready && current && (
+        <ul className="grid gap-x-12 gap-y-8 md:grid-cols-2">
+          {current.ratings.map((rating) => (
+            <li key={rating.id}>
+              <MemberRating
+                rating={rating}
+                name={rating.username}
+                actions={
+                  rating.id === myRating?.id && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t('tv.ratings.remove')}
+                      title={t('tv.ratings.remove')}
+                      disabled={deleteRating.isPending}
+                      onClick={() => {
+                        setSelected(scope)
+                        deleteRating.mutate(groupId)
+                      }}
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <RatingDialog
         open={dialogOpen}
@@ -149,62 +167,5 @@ export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
         }
       />
     </section>
-  )
-}
-
-function SeriesRatingCard({
-  rating,
-  isMine,
-  removing,
-  onRemove,
-}: {
-  rating: RatingResponseDto
-  isMine: boolean
-  removing: boolean
-  onRemove: () => void
-}) {
-  const { t, formatNumber } = useI18n()
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-4 rounded-lg border border-border/50 bg-card space-y-2"
-    >
-      <div className="flex items-center gap-2">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-          {rating.username.charAt(0).toUpperCase()}
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-medium truncate">{rating.username}</p>
-          {isMine && <p className="text-[10px] text-muted-foreground">{t('common.you')}</p>}
-        </div>
-        <Badge variant="secondary" className="ml-auto flex items-center gap-1">
-          <Star className="size-3 fill-gold text-gold" />
-          {formatNumber(rating.ratingValue)}/10
-        </Badge>
-        {isMine && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('tv.ratings.remove')}
-            title={t('tv.ratings.remove')}
-            disabled={removing}
-            onClick={onRemove}
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        )}
-      </div>
-
-      <div className="ml-10">
-        <PopcornRating value={rating.ratingValue} />
-        {rating.review && (
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed break-words whitespace-pre-line">
-            {rating.review}
-          </p>
-        )}
-      </div>
-    </motion.div>
   )
 }

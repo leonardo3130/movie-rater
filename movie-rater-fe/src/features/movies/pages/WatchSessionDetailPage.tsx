@@ -1,208 +1,160 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router'
-import { motion } from 'framer-motion'
-import { ArrowLeft, Calendar, MapPin, FileText, Star, User, Pencil } from 'lucide-react'
+import { useParams } from 'react-router'
+import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MoviePoster } from '../components/MoviePoster'
-import { WatchSessionEpisodeLabel } from '../components/WatchSessionEpisodeLabel'
-import { PopcornRating } from '../components/PopcornRating'
-import { RateMovieDialog } from '../components/RateMovieDialog'
-import { EditWatchSessionDialog } from '../components/EditWatchSessionDialog'
-import { useWatchSession } from '../hooks/use-watch-session'
-import { useAuthStore } from '../../../stores/auth-store'
-import type { RatingResponseDto } from '@/src/types/rating'
+import { useAuthStore } from '@src/stores/auth-store'
 import { useI18n } from '@src/i18n/use-i18n'
+import { BackLink } from '../../layout/components/BackLink'
+import { PageHeader } from '../../layout/components/PageHeader'
+import { PageMessage } from '../../layout/components/PageMessage'
+import { MemberRating } from '../../ratings/components/MemberRating'
+import { EditWatchSessionDialog } from '../components/EditWatchSessionDialog'
+import { MoviePoster } from '../components/MoviePoster'
+import { RateMovieDialog } from '../components/RateMovieDialog'
+import { WatchSessionEpisodeLabel } from '../components/WatchSessionEpisodeLabel'
+import { useWatchSession } from '../hooks/use-watch-session'
 
 export function WatchSessionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const user = useAuthStore((s) => s.user)
   const { t, formatDate, formatNumber } = useI18n()
-  const { data: session, isLoading, isError } = useWatchSession(id)
+  const { data: session, isError } = useWatchSession(id)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const backLink = <BackLink to="/watch-history">{t('movies.watchSession.backToHistory')}</BackLink>
 
-  if (isLoading) {
+  if (isError) {
     return (
-      <div className="p-6 space-y-4">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-48 w-full rounded-lg" />
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-3/4" />
+      <div className="px-6 pt-8 pb-24">
+        {backLink}
+        <PageMessage title={t('movies.watchSession.notFound')} />
       </div>
     )
   }
 
-  if (isError || !session) {
+  if (!session) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-muted-foreground">{t('movies.watchSession.notFound')}</p>
+      <div className="grid gap-10 px-6 pt-20 pb-24 md:grid-cols-[18rem_1fr]">
+        <Skeleton className="aspect-[2/3] w-40 md:w-full" />
+        <div className="space-y-4">
+          <Skeleton className="h-14 w-80 max-w-full" />
+          <Skeleton className="h-5 w-64 max-w-full" />
+          <Skeleton className="h-40" />
+        </div>
       </div>
     )
   }
 
-  const formattedDate = formatDate(new Date(session.watchedAt), {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-
+  const isCreator = session.createdByUserId === user?.id
   const myRating = session.ratings.find((r) => r.userId === user?.id)
+  const average =
+    session.ratings.reduce((sum, r) => sum + r.ratingValue, 0) / session.ratings.length
 
   return (
-    <div className="p-6 space-y-6">
-      <Link
-        to="/watch-history"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="size-4" />
-        {t('movies.watchSession.backToHistory')}
-      </Link>
+    <div className="space-y-8 px-6 pt-8 pb-24">
+      {backLink}
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col sm:flex-row gap-6"
-      >
-        <div className="w-32 shrink-0 mx-auto sm:mx-0">
-          <MoviePoster src={session.posterUrl} alt={session.title} />
-        </div>
+      <div className="grid gap-x-12 gap-y-8 md:grid-cols-[18rem_1fr] lg:grid-cols-[22rem_1fr]">
+        <MoviePoster src={session.posterUrl} alt="" className="w-40 self-start md:w-full" />
 
-        <div className="flex-1 space-y-4">
-          <div>
-            <h1 className="text-2xl font-bold">{session.title}</h1>
-            <WatchSessionEpisodeLabel
-              seriesTitle={session.seriesTitle}
-              seasonNumber={session.seasonNumber}
-              episodeNumber={session.episodeNumber}
-              className="mt-1 text-sm"
+        <div className="min-w-0 space-y-12">
+          <div className="space-y-5">
+            <PageHeader
+              title={session.title}
+              subtitle={
+                <>
+                  <WatchSessionEpisodeLabel
+                    seriesTitle={session.seriesTitle}
+                    seasonNumber={session.seasonNumber}
+                    episodeNumber={session.episodeNumber}
+                  />
+                  <p className="first-letter:uppercase">
+                    {formatDate(new Date(session.watchedAt), {
+                      weekday: 'long',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </p>
+                  {session.location && <p className="break-words">{session.location}</p>}
+                  <p>
+                    {isCreator
+                      ? t('movies.watchSession.addedByYou')
+                      : t('movies.watchSession.addedBy', { username: session.createdByUsername })}
+                  </p>
+                </>
+              }
             />
-            <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Calendar className="size-3.5" />
-                {formattedDate}
-                {session.createdByUserId === user?.id && (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    className="ml-1 text-muted-foreground hover:text-foreground"
-                    onClick={() => setEditDialogOpen(true)}
-                  >
-                    <Pencil className="size-3.5" />
-                    {t('common.edit')}
-                  </Button>
-                )}
-              </span>
-              {session.location && (
-                <span className="flex items-center gap-1">
-                  <MapPin className="size-3.5" />
-                  {session.location}
+            {session.notes && (
+              <p className="max-w-prose text-lg leading-relaxed break-words whitespace-pre-line">
+                {session.notes}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              {!myRating && (
+                <Button size="lg" onClick={() => setRateDialogOpen(true)}>
+                  {t('movies.watchSession.rateThis')}
+                </Button>
+              )}
+              {isCreator && (
+                <Button size="lg" variant="glass" onClick={() => setEditDialogOpen(true)}>
+                  <Pencil className="size-5" />
+                  {t('common.edit')}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <section>
+            <div className="flex items-baseline gap-4">
+              <h2 className="text-2xl font-bold tracking-tight">
+                {t('movies.watchSession.ratings')}
+              </h2>
+              {session.ratings.length > 0 && (
+                <span
+                  title={t('ratings.average')}
+                  className="text-5xl leading-none font-extrabold tracking-tight text-gold tabular-nums"
+                >
+                  {formatNumber(average, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                 </span>
               )}
-              <span className="flex items-center gap-1">
-                <User className="size-3.5" />
-                {t('movies.watchSession.addedBy', { username: session.createdByUsername })}
-              </span>
             </div>
-          </div>
-
-          {session.notes && (
-            <div className="p-3 rounded-lg bg-muted/50">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-                <FileText className="size-3" />
-                {t('movies.watchSession.notes')}
-              </div>
-              <p className="text-sm leading-relaxed">{session.notes}</p>
-            </div>
-          )}
+            {session.ratings.length === 0 ? (
+              <p className="mt-3 text-base text-muted-foreground">
+                {t('movies.watchSession.noRatingsYet')}
+              </p>
+            ) : (
+              <ul className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+                {session.ratings.map((rating) => (
+                  <li key={rating.id}>
+                    <MemberRating
+                      rating={rating}
+                      name={rating.username}
+                      actions={
+                        rating.id === myRating?.id && (
+                          <Button size="sm" variant="ghost" onClick={() => setRateDialogOpen(true)}>
+                            <Pencil className="size-4" />
+                            {t('movies.watchSession.editRating')}
+                          </Button>
+                        )
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
-      </motion.div>
-
-      <Separator />
-
-      <div className="space-y-6">
-        <h2 className="font-heading text-lg font-medium tracking-tight">{t('movies.watchSession.ratings')}</h2>
-
-        {session.ratings.length === 0 && (
-          <div className="text-center py-8 space-y-3">
-            <Star className="size-12 text-muted-foreground/30 mx-auto" />
-            <p className="text-muted-foreground">{t('movies.watchSession.noRatingsYet')}</p>
-            <Button onClick={() => setRateDialogOpen(true)}>{t('movies.watchSession.rateThis')}</Button>
-          </div>
-        )}
-
-        {session.ratings.map((rating) => {
-          const isMe = rating.userId === user?.id
-          return (
-            <motion.div
-              key={rating.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="p-4 rounded-lg border border-border/50 bg-card"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                    {rating.username.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium">{rating.username}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {isMe ? t('common.you') : t('common.groupMember')}
-                    </p>
-                  </div>
-                </div>
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <Star className="size-3 fill-gold text-gold" />
-                  {formatNumber(rating.ratingValue)}/10
-                </Badge>
-              </div>
-
-              <div className="ml-10">
-                <PopcornRating value={rating.ratingValue} />
-                {rating.review && (
-                  <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                    &ldquo;{rating.review}&rdquo;
-                  </p>
-                )}
-              </div>
-
-              {isMe && (
-                <div className="mt-3 ml-10">
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setRateDialogOpen(true)}
-                  >
-                    {t('movies.watchSession.editRating')}
-                  </Button>
-                </div>
-              )}
-            </motion.div>
-          )
-        })}
       </div>
-
-      {!myRating && session.ratings.length > 0 && (
-        <div className="text-center">
-          <Button onClick={() => setRateDialogOpen(true)}>
-            <Star className="size-4" />
-            {t('movies.watchSession.rateThis')}
-          </Button>
-        </div>
-      )}
 
       <RateMovieDialog
         open={rateDialogOpen}
         onOpenChange={setRateDialogOpen}
         watchSessionId={session.id}
         title={session.title}
-        existingRating={(myRating as RatingResponseDto) ?? null}
+        existingRating={myRating ?? null}
       />
-
       <EditWatchSessionDialog
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}

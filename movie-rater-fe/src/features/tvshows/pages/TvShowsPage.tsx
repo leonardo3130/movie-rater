@@ -1,6 +1,7 @@
-import { Tv, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '../../layout/components/PageHeader'
 import { TvSearchBar } from '../components/TvSearchBar'
 import { TvShowGrid } from '../components/TvShowGrid'
 import { useTvStore } from '../stores/tv-store'
@@ -24,79 +25,68 @@ export function TvShowsPage() {
   const searching = !browsing && searchQuery.trim().length > 0
 
   return (
-    <div>
-      <div className="p-6 space-y-8">
-        <div className="flex items-center gap-3">
-          <TvSearchBar />
-        </div>
+    <div className="space-y-12 px-6 pt-10 pb-24">
+      <PageHeader title={t('nav.tvShows')} subtitle={t('tv.browse.exploreDescription')} />
+      <TvSearchBar />
 
-        {browsing ? (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-heading text-lg font-medium tracking-tight">
-                {browseGenre.name}
-              </h2>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setBrowseGenre(null)}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-4" />
-                {t('tv.browse.clearGenre')}
-              </Button>
-            </div>
-            <TvShowGrid
-              shows={discoverResults?.results}
-              isLoading={discoverLoading}
-              totalPages={discoverResults?.totalPages}
-              emptyMessage={t('tv.browse.notFoundInGenre', { genre: browseGenre.name })}
-            />
+      {browsing ? (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold tracking-tight">
+              {browseGenre.name}
+            </h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setBrowseGenre(null)}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-4" />
+              {t('tv.browse.clearGenre')}
+            </Button>
           </div>
-        ) : searching ? (
           <TvShowGrid
-            shows={results?.results}
-            isLoading={searchLoading}
-            totalPages={results?.totalPages}
+            shows={discoverResults?.results}
+            isLoading={discoverLoading}
+            totalPages={discoverResults?.totalPages}
+            emptyMessage={t('tv.browse.notFoundInGenre', { genre: browseGenre.name })}
           />
-        ) : (
-          <div className="space-y-8">
-            <div className="space-y-3">
-              <h2 className="font-heading text-lg font-medium tracking-tight">
-                {t('tv.browse.browseByGenre')}
-              </h2>
-              {genresLoading ? (
-                <div className="flex flex-wrap gap-2">
-                  {Array.from({ length: 12 }).map((_, i) => (
-                    <Skeleton key={i} className="h-7 w-24 rounded-full" />
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {genres?.genres.map((genre) => (
-                    <button
-                      key={genre.tmdbId}
-                      type="button"
-                      onClick={() => setBrowseGenre({ tmdbId: genre.tmdbId, name: genre.name })}
-                      className="cursor-pointer rounded-full border border-border/50 bg-card px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      {genre.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-              <Tv className="size-14 text-muted-foreground/30" />
-              <h2 className="text-xl font-semibold">{t('tv.browse.exploreTitle')}</h2>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                {t('tv.browse.exploreDescription')}
-              </p>
-            </div>
+        </div>
+      ) : searching ? (
+        <TvShowGrid
+          shows={results?.results}
+          isLoading={searchLoading}
+          totalPages={results?.totalPages}
+        />
+      ) : (
+        <div>
+          <div className="space-y-5">
+            <h2 className="text-2xl font-bold tracking-tight">
+              {t('tv.browse.browseByGenre')}
+            </h2>
+            {genresLoading ? (
+              <div className="flex flex-wrap gap-2">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <Skeleton key={i} className="h-11 w-32" />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {genres?.genres.map((genre) => (
+                  <button
+                    key={genre.tmdbId}
+                    type="button"
+                    onClick={() => setBrowseGenre({ tmdbId: genre.tmdbId, name: genre.name })}
+                    className="h-11 cursor-pointer rounded-lg bg-secondary px-5 text-base font-semibold outline-none transition-colors hover:bg-gold hover:text-background focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {genre.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

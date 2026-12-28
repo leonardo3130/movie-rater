@@ -24,7 +24,7 @@ function App() {
           <TooltipProvider>
             <RouterProvider router={router} />
           </TooltipProvider>
-          <Toaster position="top-center" richColors closeButton />
+          <Toaster theme="dark" position="top-center" closeButton />
           <PwaUpdatePrompt />
         </QueryClientProvider>
       </ThemeProvider>

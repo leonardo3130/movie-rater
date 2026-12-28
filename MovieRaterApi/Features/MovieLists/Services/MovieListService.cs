@@ -13,6 +13,8 @@ namespace MovieRaterApi.Features.MovieLists.Services;
 
 public class MovieListService : IMovieListService
 {
+    private const int CoverPosterCount = 4;
+
     private static readonly string ImageConfigCacheKey = "TmdbImageConfig";
 
     private readonly ApplicationDbContext _db;
@@ -173,18 +175,20 @@ public class MovieListService : IMovieListService
 
         var listIds = lists.Select(l => l.Id).ToList();
 
-        var counts = listIds.ToDictionary(id => id, id => 0);
-        if (listIds.Count > 0)
-        {
-            var rows = await _db
-                .MediaListMedias.Where(m => listIds.Contains(m.MediaListId))
-                .GroupBy(m => m.MediaListId)
-                .Select(g => new { MovieListId = g.Key, Count = g.Count() })
-                .ToListAsync();
-
-            foreach (var row in rows)
-                counts[row.MovieListId] = row.Count;
-        }
+        var covers = await _db
+            .MovieLists.Where(l => listIds.Contains(l.Id))
+            .Select(l => new
+            {
+                l.Id,
+                MovieCount = l.MediaItems.Count,
+                PosterUrls = l
+                    .MediaItems.Where(m => m.Media.PosterUrl != null)
+                    .OrderBy(m => m.CreatedAt)
+                    .Take(CoverPosterCount)
+                    .Select(m => m.Media.PosterUrl!)
+                    .ToList(),
+            })
+            .ToDictionaryAsync(l => l.Id);
 
         var items = lists
             .Select(l => new MovieListSummaryDto
@@ -195,7 +199,8 @@ public class MovieListService : IMovieListService
                 IsPrivate = l.IsPrivate,
                 CanGroupEdit = l.CanGroupEdit,
                 IsOwner = l.OwnerUserId == userId,
-                MovieCount = counts[l.Id],
+                MovieCount = covers[l.Id].MovieCount,
+                PosterUrls = covers[l.Id].PosterUrls,
                 GroupIds = l.SharedGroups.Select(sg => sg.GroupId).ToList(),
                 CreatedAt = l.CreatedAt,
                 LastUpdatedAt = l.LastUpdatedAt,

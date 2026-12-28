@@ -27,6 +27,9 @@ public class MovieListSummaryDto
     public bool CanGroupEdit { get; set; }
     public bool IsOwner { get; set; }
     public int MovieCount { get; set; }
+
+    /// <summary>Posters of the first movies added, for the list cover.</summary>
+    public List<string> PosterUrls { get; set; } = [];
     public List<Guid> GroupIds { get; set; } = [];
     public DateTime CreatedAt { get; set; }
     public DateTime LastUpdatedAt { get; set; }

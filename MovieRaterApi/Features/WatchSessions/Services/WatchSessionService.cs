@@ -251,6 +251,8 @@ public class WatchSessionService : IWatchSessionService
             dto.SeriesTitle = info.SeriesTitle;
             dto.SeasonNumber = info.SeasonNumber;
             dto.EpisodeNumber = info.EpisodeNumber;
+            // Episode stills are landscape; sessions are shown with a portrait poster.
+            dto.PosterUrl = info.SeriesPosterUrl ?? dto.PosterUrl;
         }
     }
 
@@ -266,6 +268,8 @@ public class WatchSessionService : IWatchSessionService
             dto.SeriesTitle = info.SeriesTitle;
             dto.SeasonNumber = info.SeasonNumber;
             dto.EpisodeNumber = info.EpisodeNumber;
+            // Episode stills are landscape; sessions are shown with a portrait poster.
+            dto.PosterUrl = info.SeriesPosterUrl ?? dto.PosterUrl;
         }
     }
 
@@ -299,20 +303,27 @@ public class WatchSessionService : IWatchSessionService
 
         var seriesIds = seriesBySeasonId.Values.Distinct().ToList();
 
-        var titlesBySeriesId = new Dictionary<Guid, string>();
+        var seriesById = new Dictionary<Guid, (string Title, string? PosterUrl)>();
         if (seriesIds.Count > 0)
         {
-            titlesBySeriesId = await _db
+            seriesById = await _db
                 .TvSeries.Where(s => seriesIds.Contains(s.Id))
-                .Select(s => new { s.Id, s.Title })
-                .ToDictionaryAsync(s => s.Id, s => s.Title, ct);
+                .Select(s => new
+                {
+                    s.Id,
+                    s.Title,
+                    s.PosterUrl,
+                })
+                .ToDictionaryAsync(s => s.Id, s => (s.Title, s.PosterUrl), ct);
         }
 
         foreach (var episode in episodes)
         {
             var seriesId = seriesBySeasonId.GetValueOrDefault(episode.SeasonId, Guid.Empty);
+            var series = seriesById.GetValueOrDefault(seriesId, (Title: "", PosterUrl: null));
             display[episode.Id] = new TvDisplayInfo(
-                titlesBySeriesId.GetValueOrDefault(seriesId, ""),
+                series.Title,
+                series.PosterUrl,
                 episode.SeasonNumber,
                 episode.EpisodeNumber
             );
@@ -373,6 +384,7 @@ public class WatchSessionService : IWatchSessionService
 
     private sealed record TvDisplayInfo(
         string SeriesTitle,
+        string? SeriesPosterUrl,
         int? SeasonNumber,
         int? EpisodeNumber
     );
