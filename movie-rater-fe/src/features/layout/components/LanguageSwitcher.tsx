@@ -36,7 +36,7 @@ export function LanguageSwitcher() {
         aria-label={t('common.language')}
         title={t('common.language')}
         size="sm"
-        className="gap-1.5"
+        className="gap-1.5 max-sm:*:data-[slot=select-value]:hidden"
       >
         <Languages className="size-4 text-muted-foreground" />
         <SelectValue>{LOCALE_LABELS[locale]}</SelectValue>

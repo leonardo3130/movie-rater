@@ -300,12 +300,12 @@ export function DashboardPage() {
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="flex items-center gap-3"
+        className="flex flex-wrap items-center gap-x-3 gap-y-4"
       >
         <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
           <LayoutDashboard className="size-5 text-primary" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold">{t('dashboard.heading')}</h1>
           <p className="text-sm text-muted-foreground">
             {!groupId
@@ -315,7 +315,7 @@ export function DashboardPage() {
                 : t('dashboard.startWatching')}
           </p>
         </div>
-        <div className='space-y-2 ml-auto mr-3.5'>
+        <div className="w-full space-y-2 sm:w-48">
           <Label htmlFor="groupId">
             <UsersRound className="size-3.5 text-muted-foreground" />
             {t('common.group')}
@@ -323,7 +323,7 @@ export function DashboardPage() {
           <Select value={groupId} onValueChange={(value) => {
             setGroupId(value)
           }} >
-            <SelectTrigger className="w-full max-w-48">
+            <SelectTrigger className="w-full">
               {/*displyed value*/}
               <SelectValue placeholder={t('common.selectGroup')} >
                 {selectedGroup?.name}
