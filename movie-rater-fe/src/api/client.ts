@@ -98,7 +98,10 @@ async function doRefresh(): Promise<string | null> {
     localStorage.setItem(ACCESS_TOKEN_KEY, newToken)
     setAccessToken(newToken)
     return newToken
-  } catch {
+  } catch (error) {
+    // The session is over (expired or revoked): without this the app would stay open
+    // with every request failing. Other failures, like being offline, keep the session.
+    if (axios.isAxiosError(error) && error.response?.status === 401) clearAuthAndRedirect()
     return null
   }
 }

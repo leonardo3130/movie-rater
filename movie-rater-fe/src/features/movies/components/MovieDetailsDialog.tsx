@@ -14,7 +14,7 @@ export function MovieDetailsDialog() {
   const navigate = useNavigate()
   const { t } = useI18n()
   const movieId = tmdbId && !isNaN(Number(tmdbId)) ? Number(tmdbId) : null
-  const { data: movie } = useMovieDetails(movieId)
+  const { data: movie, isError, refetch } = useMovieDetails(movieId)
 
   return (
     <Dialog
@@ -37,6 +37,11 @@ export function MovieDetailsDialog() {
                 <MovieRecommendations movieId={movie.tmdbId} />
               </div>
             </>
+          ) : isError ? (
+            <div className="flex min-h-80 flex-col items-center justify-center gap-5 p-6 text-center">
+              <DialogTitle>{t('movies.details.failedToLoad')}</DialogTitle>
+              <Button onClick={() => refetch()}>{t('common.retry')}</Button>
+            </div>
           ) : (
             <div className="space-y-4 p-6 md:p-12">
               <DialogTitle className="sr-only">{t('common.loading')}</DialogTitle>

@@ -31,6 +31,7 @@ export const en = {
     admin: 'Admin',
   },
   common: {
+    retry: 'Try again',
     cancel: 'Cancel',
     saveChanges: 'Save changes',
     create: 'Create',
@@ -151,6 +152,7 @@ export const en = {
       markAsWatched: 'Mark as watched',
     },
     details: {
+      failedToLoad: 'Could not load the movie',
       votes: { one: '{votes} vote', other: '{votes} votes' },
       overview: 'Overview',
       runtimeMinutes: '{minutes}m',

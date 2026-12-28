@@ -33,6 +33,7 @@ export const it: Messages = {
     admin: 'Admin',
   },
   common: {
+    retry: 'Riprova',
     cancel: 'Annulla',
     saveChanges: 'Salva modifiche',
     create: 'Crea',
@@ -154,6 +155,7 @@ export const it: Messages = {
       markAsWatched: 'Segna come visto',
     },
     details: {
+      failedToLoad: 'Impossibile caricare il film',
       votes: { one: '{votes} voto', other: '{votes} voti' },
       overview: 'Panoramica',
       runtimeMinutes: '{minutes}min',
