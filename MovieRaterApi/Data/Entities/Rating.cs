@@ -5,7 +5,7 @@ public class Rating
     public Guid Id { get; set; }
     public Guid WatchSessionId { get; set; }
     public Guid UserId { get; set; }
-    public int RatingValue { get; set; }
+    public double RatingValue { get; set; }
     public string? Review { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

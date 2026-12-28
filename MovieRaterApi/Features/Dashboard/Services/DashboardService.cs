@@ -180,7 +180,7 @@ public class DashboardService : IDashboardService
         var rootMap = await BuildRootMediaMapAsync(ratings.Select(r => r.MediaId).ToList());
         var genresByRoot = await GetGenresByRootMediaAsync(rootMap.Values.ToList());
 
-        var ratingGenres = new List<(string GenreName, int RatingValue)>();
+        var ratingGenres = new List<(string GenreName, double RatingValue)>();
         foreach (var rating in ratings)
         {
             if (

@@ -83,7 +83,7 @@ public class AdminRatingStatsDto
 
 public class AdminRatingBucketDto
 {
-    public int Value { get; set; }
+    public double Value { get; set; }
     public int Count { get; set; }
 }
 

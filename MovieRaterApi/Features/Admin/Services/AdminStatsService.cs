@@ -320,7 +320,8 @@ public class AdminStatsService : IAdminStatsService
                 2
             ),
             Distribution = Enumerable
-                .Range(1, 10)
+                .Range(2, 19)
+                .Select(halves => halves / 2.0)
                 .Select(value => new AdminRatingBucketDto
                 {
                     Value = value,

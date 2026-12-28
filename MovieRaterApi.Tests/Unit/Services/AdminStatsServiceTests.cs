@@ -33,7 +33,7 @@ public class AdminStatsServiceTests
         result.Users.Total.Should().Be(0);
         result.Groups.AverageMembers.Should().Be(0);
         result.Ratings.Average.Should().Be(0);
-        result.Ratings.Distribution.Should().HaveCount(10).And.OnlyContain(b => b.Count == 0);
+        result.Ratings.Distribution.Should().HaveCount(19).And.OnlyContain(b => b.Count == 0);
         result.WatchSessions.FullyRatedPercent.Should().Be(0);
         result.Invitations.AcceptanceRatePercent.Should().Be(0);
     }
@@ -161,11 +161,14 @@ public class AdminStatsServiceTests
         SeedRating(SeedSession(null, movie, user), user, 8);
         SeedRating(SeedSession(null, movie, user), user, 8);
         SeedRating(SeedSession(null, movie, user), user, 5);
+        SeedRating(SeedSession(null, movie, user), user, 7.5);
 
         var result = await _sut.GetOverviewAsync(_adminId, new AdminOverviewQueryDto());
 
-        result.Ratings.Total.Should().Be(3);
-        result.Ratings.Average.Should().Be(7);
+        result.Ratings.Total.Should().Be(4);
+        result.Ratings.Average.Should().Be(7.12);
+        result.Ratings.Distribution.Single(b => b.Value == 7.5).Count.Should().Be(1);
+        result.Ratings.Distribution.Single(b => b.Value == 7).Count.Should().Be(0);
         result.Ratings.Distribution.Single(b => b.Value == 8).Count.Should().Be(2);
         result.Ratings.Distribution.Single(b => b.Value == 5).Count.Should().Be(1);
         result.Ratings.Distribution.Single(b => b.Value == 1).Count.Should().Be(0);
@@ -642,7 +645,7 @@ public class AdminStatsServiceTests
         return id;
     }
 
-    private void SeedRating(Guid sessionId, Guid userId, int value, DateTime? createdAt = null)
+    private void SeedRating(Guid sessionId, Guid userId, double value, DateTime? createdAt = null)
     {
         var at = createdAt ?? DateTime.UtcNow.AddDays(-50);
         _db.Ratings.Add(

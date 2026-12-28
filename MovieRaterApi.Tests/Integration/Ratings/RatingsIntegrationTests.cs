@@ -107,6 +107,28 @@ public class RatingsIntegrationTests : IAsyncLifetime
         result.Review.Should().Be("Great movie!");
     }
 
+    [Theory]
+    [InlineData(7.5, HttpStatusCode.Created)]
+    [InlineData(7.3, HttpStatusCode.BadRequest)]
+    public async Task CreateRating_ShouldAcceptOnlyWholeAndHalfPoints(
+        double value,
+        HttpStatusCode expected
+    )
+    {
+        var (token, _, sessionId) = await SeedSessionAsync("rthalf", "rthalf@test.com");
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        var response = await _client.PostAsJsonAsync(
+            $"/api/watch-sessions/{sessionId}/ratings",
+            new CreateRatingRequestDto { RatingValue = value }
+        );
+
+        response.StatusCode.Should().Be(expected);
+        var saved = await _db.Ratings.AsNoTracking().Select(r => r.RatingValue).ToListAsync();
+        saved.Should().Equal(expected == HttpStatusCode.Created ? [value] : []);
+    }
+
     [Fact]
     public async Task UpdateRating_ShouldReturn200()
     {

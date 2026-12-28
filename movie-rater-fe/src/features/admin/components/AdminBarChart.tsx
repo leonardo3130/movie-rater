@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils'
 
 export interface AdminBarDatum {
   key: string
+  // Printed under the bar with labelEveryBar; defaults to the key.
+  label?: string
   value: number
   // Shown in the hover tooltip, e.g. "Oct 12: 3".
   tooltip: string
@@ -21,7 +23,7 @@ export function AdminBarChart({
   label: string
   startLabel?: string
   endLabel?: string
-  // Prints each datum's key under its bar; only readable for short series.
+  // Prints each datum's label under its bar; only readable for short series.
   labelEveryBar?: boolean
 }) {
   const [hovered, setHovered] = useState<number | null>(null)
@@ -71,7 +73,7 @@ export function AdminBarChart({
         <div className="flex gap-0.5 text-[0.65rem] tabular-nums text-muted-foreground">
           {data.map((d) => (
             <span key={d.key} className="min-w-0 flex-1 text-center">
-              {d.key}
+              {d.label ?? d.key}
             </span>
           ))}
         </div>

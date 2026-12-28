@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { cn } from '@/lib/utils'
+import { pointFill } from '../rating-scale'
 import { PopcornKernel } from './PopcornKernel'
 
 /** Where each piece lands in the pile, in percent of the bucket's box, bottom row first. */
@@ -36,13 +37,13 @@ export function PopcornBucket({ value, className }: { value: number; className?:
 
   return (
     <div aria-hidden="true" className={cn('relative aspect-[240/280]', className)}>
-      {PILE.slice(0, value).map(([left, top]) => (
+      {PILE.slice(0, Math.ceil(value)).map(([left, top], i) => (
         <div
           key={`${left}-${top}`}
           className="absolute w-[23%] motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:slide-in-from-bottom-4 motion-safe:duration-300"
           style={{ left: `${left}%`, top: `${top}%` }}
         >
-          <PopcornKernel popped />
+          <PopcornKernel fill={pointFill(i + 1, value)} />
         </div>
       ))}
       <svg viewBox="0 0 240 280" className="absolute inset-0 size-full">

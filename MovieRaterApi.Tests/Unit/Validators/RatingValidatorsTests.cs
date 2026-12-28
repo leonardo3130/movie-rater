@@ -97,8 +97,12 @@ public class UpsertSeriesRatingRequestValidatorTests
 
     [Theory]
     [InlineData(0)]
+    [InlineData(0.5)]
+    [InlineData(10.5)]
     [InlineData(11)]
-    public void ShouldHaveError_WhenRatingValueIsOutOfRange(int value)
+    [InlineData(7.25)]
+    [InlineData(7.9)]
+    public void ShouldHaveError_WhenRatingValueIsOutOfRangeOrNotAHalfPoint(double value)
     {
         var result = _sut.TestValidate(new UpsertSeriesRatingRequestDto { RatingValue = value });
 
@@ -117,8 +121,9 @@ public class UpsertSeriesRatingRequestValidatorTests
 
     [Theory]
     [InlineData(1, null)]
+    [InlineData(7.5, null)]
     [InlineData(10, "Loved it")]
-    public void ShouldNotHaveError_WhenValid(int value, string? review)
+    public void ShouldNotHaveError_WhenValid(double value, string? review)
     {
         var result = _sut.TestValidate(
             new UpsertSeriesRatingRequestDto { RatingValue = value, Review = review }
