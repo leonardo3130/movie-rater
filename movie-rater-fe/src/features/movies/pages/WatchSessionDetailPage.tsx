@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MoviePoster } from '../components/MoviePoster'
 import { WatchSessionEpisodeLabel } from '../components/WatchSessionEpisodeLabel'
-import { Stars } from '../components/Stars'
+import { PopcornRating } from '../components/PopcornRating'
 import { RateMovieDialog } from '../components/RateMovieDialog'
 import { EditWatchSessionDialog } from '../components/EditWatchSessionDialog'
 import { useWatchSession } from '../hooks/use-watch-session'
@@ -162,7 +162,7 @@ export function WatchSessionDetailPage() {
               </div>
 
               <div className="ml-10">
-                <Stars value={rating.ratingValue} size="sm" readonly />
+                <PopcornRating value={rating.ratingValue} />
                 {rating.review && (
                   <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                     &ldquo;{rating.review}&rdquo;
@@ -200,7 +200,6 @@ export function WatchSessionDetailPage() {
         onOpenChange={setRateDialogOpen}
         watchSessionId={session.id}
         title={session.title}
-        posterUrl={session.posterUrl}
         existingRating={(myRating as RatingResponseDto) ?? null}
       />
 

@@ -28,6 +28,8 @@
   --ring: #f2b544;
   /* Ratings, highlights and links */
   --gold: #f2b544;
+  /* The one red action: sending a rating */
+  --velvet: #b8141c;
   --chart-1: #f2b544;
   --chart-2: #e08a3c;
   --chart-3: #c9474b;
@@ -41,6 +43,7 @@
   --font-heading: 'Hanken Grotesk Variable', sans-serif;
   --font-mono: 'Geist Mono Variable', monospace;
   --color-gold: var(--gold);
+  --color-velvet: var(--velvet);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);

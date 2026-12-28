@@ -120,7 +120,7 @@ export function TvShowDetailsPage() {
                 <Star className="size-5 fill-gold text-gold" />
                 <span className="font-semibold text-lg">{show.voteAverage.toFixed(1)}</span>
                 <span className="text-xs text-muted-foreground">
-                  {t('movies.details.votes', { count: formatNumber(show.voteCount) })}
+                  {t('movies.details.votes', { count: show.voteCount, votes: formatNumber(show.voteCount) })}
                 </span>
               </div>
               {show.genres.map((genre) => (
@@ -192,7 +192,7 @@ export function TvShowDetailsPage() {
         </motion.div>
 
         <Separator className="my-6" />
-        <SeriesRatings seriesTmdbId={show.tmdbId} title={show.name} posterUrl={show.posterUrl} />
+        <SeriesRatings seriesTmdbId={show.tmdbId} title={show.name} />
 
         {show.seasons.length > 0 && (
           <>

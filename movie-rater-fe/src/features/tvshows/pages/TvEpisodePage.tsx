@@ -6,8 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { CreateWatchSessionDialog } from '../../movies/components/CreateWatchSessionDialog'
-import { RateMovieDialog } from '../../movies/components/RateMovieDialog'
+import { WatchAndRateDialogs } from '../../movies/components/WatchAndRateDialogs'
 import { useToggleFavorite } from '../../user-movie/hooks/use-toggle-favorite'
 import { useToggleWatchlist } from '../../user-movie/hooks/use-toggle-watchlist'
 import { useUserMovieStore } from '../../../stores/user-movie-store'
@@ -35,8 +34,6 @@ export function TvEpisodePage() {
   const favoriteIds = useUserMovieStore((s) => s.favoriteIds)
   const watchlistIds = useUserMovieStore((s) => s.watchlistIds)
   const [wsDialogOpen, setWsDialogOpen] = useState(false)
-  const [rateDialogOpen, setRateDialogOpen] = useState(false)
-  const [rateSessionId, setRateSessionId] = useState<string | null>(null)
 
   if (isLoading) {
     return (
@@ -169,27 +166,13 @@ export function TvEpisodePage() {
           </div>
         </motion.div>
 
-        <CreateWatchSessionDialog
+        <WatchAndRateDialogs
           open={wsDialogOpen}
           onOpenChange={setWsDialogOpen}
           mediaId={episode.id}
           title={episode.name}
           posterUrl={episode.stillUrl}
-          onSuccess={(sessionId) => {
-            setRateSessionId(sessionId)
-            setRateDialogOpen(true)
-          }}
         />
-        {rateSessionId && (
-          <RateMovieDialog
-            open={rateDialogOpen}
-            onOpenChange={setRateDialogOpen}
-            watchSessionId={rateSessionId}
-            title={episode.name}
-            posterUrl={episode.stillUrl}
-            existingRating={null}
-          />
-        )}
       </div>
     </div>
   )

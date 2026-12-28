@@ -141,6 +141,7 @@ export const it: Messages = {
       nowPlaying: 'In programmazione',
     },
     search: {
+      clear: 'Cancella la ricerca',
       placeholder: 'Cerca film...',
       discover: 'Scopri',
     },
@@ -153,7 +154,7 @@ export const it: Messages = {
       markAsWatched: 'Segna come visto',
     },
     details: {
-      votes: { one: '({count} voto)', other: '({count} voti)' },
+      votes: { one: '{votes} voto', other: '{votes} voti' },
       overview: 'Panoramica',
       runtimeMinutes: '{minutes}min',
       addToFavorites: 'Aggiungi ai preferiti',
@@ -204,15 +205,15 @@ export const it: Messages = {
       rateTitle: 'Vota il film',
       editDescription: 'Aggiorna il voto e la recensione',
       rateDescription: 'Condividi le tue opinioni su questo film',
-      yourRatingLabel: 'Il tuo voto:',
+      yourRatingLabel: 'Il tuo voto',
       reviewOptional: 'Recensione (facoltativa)',
       reviewPlaceholder: 'Cosa ne pensi? Scrivi la tua recensione...',
       skip: 'Salta',
       update: 'Aggiorna voto',
       submit: 'Invia voto',
     },
-    stars: {
-      aria: { one: '{count} stella', other: '{count} stelle' },
+    popcorn: {
+      outOfTen: '{value} su 10',
     },
     discover: {
       title: 'Scopri film',

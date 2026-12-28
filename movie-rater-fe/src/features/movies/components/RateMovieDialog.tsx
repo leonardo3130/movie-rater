@@ -10,7 +10,6 @@ interface RateMovieDialogProps {
   onOpenChange: (open: boolean) => void
   watchSessionId: string
   title: string
-  posterUrl: string | null
   existingRating?: RatingResponseDto | null
 }
 
@@ -19,7 +18,6 @@ export function RateMovieDialog({
   onOpenChange,
   watchSessionId,
   title,
-  posterUrl,
   existingRating,
 }: RateMovieDialogProps) {
   const user = useAuthStore((s) => s.user)
@@ -46,7 +44,6 @@ export function RateMovieDialog({
           : t('movies.ratingDialog.rateDescription')
       }
       title={title}
-      posterUrl={posterUrl}
       initialValue={existingRating}
       cancelLabel={isEditing ? t('common.cancel') : t('movies.ratingDialog.skip')}
       submitLabel={isEditing ? t('movies.ratingDialog.update') : t('movies.ratingDialog.submit')}

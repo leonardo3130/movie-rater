@@ -138,6 +138,7 @@ export const en = {
       nowPlaying: 'Now Playing',
     },
     search: {
+      clear: 'Clear search',
       placeholder: 'Search movies...',
       discover: 'Discover',
     },
@@ -150,7 +151,7 @@ export const en = {
       markAsWatched: 'Mark as watched',
     },
     details: {
-      votes: { one: '({count} vote)', other: '({count} votes)' },
+      votes: { one: '{votes} vote', other: '{votes} votes' },
       overview: 'Overview',
       runtimeMinutes: '{minutes}m',
       addToFavorites: 'Add to Favorites',
@@ -201,15 +202,15 @@ export const en = {
       rateTitle: 'Rate the Movie',
       editDescription: 'Update your rating and review',
       rateDescription: 'Share your thoughts on this movie',
-      yourRatingLabel: 'Your Rating:',
+      yourRatingLabel: 'Your Rating',
       reviewOptional: 'Review (optional)',
       reviewPlaceholder: 'What did you think? Write your review...',
       skip: 'Skip',
       update: 'Update Rating',
       submit: 'Submit Rating',
     },
-    stars: {
-      aria: { one: '{count} star', other: '{count} stars' },
+    popcorn: {
+      outOfTen: '{value} out of 10',
     },
     discover: {
       title: 'Discover Movies',
