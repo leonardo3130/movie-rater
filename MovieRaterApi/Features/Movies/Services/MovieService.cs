@@ -6,6 +6,7 @@ using MovieRaterApi.Features.Movies.DTOs;
 using MovieRaterApi.Features.Movies.Interfaces;
 using MovieRaterApi.Features.Movies.Mapping;
 using MovieRaterApi.Features.Shared.Interfaces;
+using MovieRaterApi.Features.Shared.Persistence;
 using MovieRaterApi.Infrastructure.Tmdb;
 using MovieRaterApi.Infrastructure.Tmdb.Dtos.Requests;
 using MovieRaterApi.Infrastructure.Tmdb.Dtos.Responses;
@@ -168,7 +169,10 @@ public class MovieService : IMovieService
         var videos = await _tmdb.GetMovieVideosAsync(videosQuery, ct);
         MovieMapper.PopulateVideos(dto, videos);
 
-        await UpsertMovieAsync(details, posterUrl, backdropUrl, ct);
+        await _db.RetryOnConcurrentInsertAsync(
+            () => UpsertMovieAsync(details, posterUrl, backdropUrl, ct),
+            _logger
+        );
 
         await _mediaEnrichment.EnrichAsync(dto, ct);
 
@@ -281,6 +285,7 @@ public class MovieService : IMovieService
         CancellationToken ct
     )
     {
+        var genreIds = await _db.GetOrAddGenreIdsAsync(details.Genres, _logger, ct);
         DateOnly? releaseDate = null;
         if (DateOnly.TryParse(details.ReleaseDate, out var parsed))
         {
@@ -333,29 +338,10 @@ public class MovieService : IMovieService
             );
         }
 
-        foreach (var tmdbGenre in details.Genres)
+        foreach (var genreId in genreIds)
         {
-            var genre = await _db.Genres.FirstOrDefaultAsync(g => g.TmdbId == tmdbGenre.Id, ct);
-
-            if (genre is null)
-            {
-                genre = new Genre
-                {
-                    Id = Guid.NewGuid(),
-                    TmdbId = tmdbGenre.Id,
-                    Name = tmdbGenre.Name,
-                };
-                _db.Genres.Add(genre);
-            }
-
-            var alreadyLinked = existingMovie.MediaGenres.Any(mg => mg.GenreId == genre.Id);
-
-            if (!alreadyLinked)
-            {
-                _db.MediaGenres.Add(
-                    new MediaGenre { MediaId = existingMovie.Id, GenreId = genre.Id }
-                );
-            }
+            if (existingMovie.MediaGenres.All(mg => mg.GenreId != genreId))
+                _db.MediaGenres.Add(new MediaGenre { MediaId = existingMovie.Id, GenreId = genreId });
         }
 
         await _db.SaveChangesAsync(ct);
