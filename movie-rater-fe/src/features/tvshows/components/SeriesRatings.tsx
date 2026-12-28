@@ -182,7 +182,7 @@ function SeriesRatingCard({
           {isMine && <p className="text-[10px] text-muted-foreground">{t('common.you')}</p>}
         </div>
         <Badge variant="secondary" className="ml-auto flex items-center gap-1">
-          <Star className="size-3 fill-yellow-500 text-yellow-500" />
+          <Star className="size-3 fill-gold text-gold" />
           {rating.ratingValue}/10
         </Badge>
         {isMine && (

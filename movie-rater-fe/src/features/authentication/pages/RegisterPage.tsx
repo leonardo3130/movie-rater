@@ -157,7 +157,7 @@ export function RegisterPage() {
         {t('auth.register.alreadyHaveAccount')}{' '}
         <Link
           to={{ pathname: '/login', search: searchParams.has('redirect') ? `?redirect=${encodeURIComponent(getSafeRedirect(searchParams))}` : '' }}
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-gold underline-offset-4 hover:underline"
         >
           {t('auth.signIn')}
         </Link>

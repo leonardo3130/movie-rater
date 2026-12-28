@@ -31,8 +31,8 @@ export function Stars({ value, onChange, size = 'md', readonly = false }: StarsP
               readonly ? 'cursor-default' : 'cursor-pointer'
             } ${
               filled
-                ? 'text-yellow-500'
-                : 'text-muted-foreground/30 hover:text-yellow-500/50'
+                ? 'text-gold'
+                : 'text-muted-foreground/30 hover:text-gold/50'
             }`}
             disabled={readonly}
             aria-label={t('movies.stars.aria', { count: starValue })}

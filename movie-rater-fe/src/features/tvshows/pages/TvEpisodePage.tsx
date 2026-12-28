@@ -123,7 +123,7 @@ export function TvEpisodePage() {
                   </span>
                 )}
                 <span className="flex items-center gap-1">
-                  <Star className="size-3 fill-yellow-500 text-yellow-500" />
+                  <Star className="size-3 fill-gold text-gold" />
                   {episode.voteAverage.toFixed(1)}
                 </span>
               </div>
@@ -162,7 +162,7 @@ export function TvEpisodePage() {
                 size="sm"
                 onClick={() => toggleWatchlist.mutate({ movieId: episode.id, value: !isInWatchlist })}
               >
-                <Bookmark className={cn('size-4', isInWatchlist && 'fill-current text-yellow-400')} />
+                <Bookmark className={cn('size-4', isInWatchlist && 'fill-current text-gold')} />
                 {isInWatchlist ? t('movies.details.removeFromWatchlist') : t('movies.details.addToWatchlist')}
               </Button>
             </div>

@@ -151,12 +151,12 @@ export function WatchSessionDetailPage() {
                   <div>
                     <p className="text-sm font-medium">{rating.username}</p>
                     <p className="text-[10px] text-muted-foreground">
-                      {isMe ? t('common.you') : t('common.yourPartner')}
+                      {isMe ? t('common.you') : t('common.groupMember')}
                     </p>
                   </div>
                 </div>
                 <Badge variant="secondary" className="flex items-center gap-1">
-                  <Star className="size-3 fill-yellow-500 text-yellow-500" />
+                  <Star className="size-3 fill-gold text-gold" />
                   {rating.ratingValue}/10
                 </Badge>
               </div>

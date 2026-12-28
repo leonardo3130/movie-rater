@@ -122,7 +122,7 @@ export function ResetPasswordPage() {
         {t('auth.resetPassword.rememberedPassword')}{' '}
         <Link
           to="/login"
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-gold underline-offset-4 hover:underline"
         >
           {t('auth.signIn')}
         </Link>

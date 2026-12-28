@@ -95,7 +95,7 @@ function RatingForm({
           <div className="space-y-3">
             <p className="text-sm font-medium text-center">
               {t('movies.ratingDialog.yourRatingLabel')}{' '}
-              <span className="text-yellow-500 font-bold">{field.value}/10</span>
+              <span className="text-gold font-bold">{field.value}/10</span>
             </p>
             <div className="flex justify-center">
               <Stars value={field.value} onChange={field.onChange} size="lg" />

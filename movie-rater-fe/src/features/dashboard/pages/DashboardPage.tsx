@@ -134,7 +134,7 @@ function GenreSection({
                     {t('dashboard.genres.films', { count: genre.count })}
                     {genre.averageRating > 0 && (
                       <span className="ml-1.5">
-                        <span className="text-yellow-500">★</span> {genre.averageRating.toFixed(1)}
+                        <span className="text-gold">★</span> {genre.averageRating.toFixed(1)}
                       </span>
                     )}
                   </span>
@@ -188,7 +188,7 @@ function MovieHighlightCard({
               <p className="font-semibold leading-tight line-clamp-2">{movie.title}</p>
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-1">
-                  <Star className="size-3.5 fill-yellow-500 text-yellow-500" />
+                  <Star className="size-3.5 fill-gold text-gold" />
                   <span className="text-sm font-medium tabular-nums">
                     {movie.averageRating.toFixed(1)}
                   </span>
@@ -217,7 +217,7 @@ function RatingBar({ value, max = 10 }: { value: number; max?: number }) {
       : value >= 7
         ? 'bg-chart-3'
         : value >= 5
-          ? 'bg-yellow-500'
+          ? 'bg-gold'
           : value >= 4
             ? 'bg-orange-500'
             : 'bg-red-500'
@@ -396,9 +396,9 @@ export function DashboardPage() {
               label={t('dashboard.stats.averageRating')}
               value={data.averageRating.toFixed(1)}
               sublabel={t('dashboard.stats.outOf10')}
-              iconBg="bg-yellow-500/10"
-              iconColor="text-yellow-400"
-              gradient="bg-gradient-to-br from-yellow-500/5 to-transparent"
+              iconBg="bg-gold/10"
+              iconColor="text-gold"
+              gradient="bg-gradient-to-br from-gold/5 to-transparent"
             />
             <StatCard
               icon={Repeat}
@@ -452,7 +452,7 @@ export function DashboardPage() {
           <div>
             <motion.div variants={item} className="mb-4">
               <h2 className="text-lg font-semibold flex items-center gap-2">
-                <Zap className="size-4 text-yellow-400" />
+                <Zap className="size-4 text-gold" />
                 {t('dashboard.movieHighlights')}
               </h2>
             </motion.div>

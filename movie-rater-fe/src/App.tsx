@@ -19,7 +19,7 @@ const queryClient = new QueryClient({
 function App() {
   return (
     <I18nProvider>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <ThemeProvider attribute="class" forcedTheme="dark">
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
             <RouterProvider router={router} />

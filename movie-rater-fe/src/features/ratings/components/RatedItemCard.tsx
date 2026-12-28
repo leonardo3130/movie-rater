@@ -39,7 +39,7 @@ export function RatedItemCard({ item, currentUserId }: RatedItemCardProps) {
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-medium leading-tight line-clamp-2 transition-colors group-hover:text-primary">
+            <p className="font-medium leading-tight line-clamp-2 transition-colors group-hover:text-gold">
               {item.title}
             </p>
             <WatchSessionEpisodeLabel
@@ -53,7 +53,7 @@ export function RatedItemCard({ item, currentUserId }: RatedItemCardProps) {
             className="flex shrink-0 items-center gap-1 tabular-nums"
             title={t('ratings.average')}
           >
-            <Star className="size-3 fill-yellow-500 text-yellow-500" />
+            <Star className="size-3 fill-gold text-gold" />
             {item.averageRating.toFixed(1)}
           </Badge>
         </div>
@@ -74,7 +74,7 @@ export function RatedItemCard({ item, currentUserId }: RatedItemCardProps) {
               <span className="font-medium">
                 {rating.userId === currentUserId ? t('common.you') : rating.username}
               </span>{' '}
-              <span className="font-medium tabular-nums text-yellow-500">
+              <span className="font-medium tabular-nums text-gold">
                 {rating.ratingValue}/10
               </span>
               {rating.review && (

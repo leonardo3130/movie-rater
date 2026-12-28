@@ -22,8 +22,8 @@ export default defineConfig({
         start_url: '/dashboard',
         scope: '/',
         display: 'standalone',
-        background_color: '#090b0c',
-        theme_color: '#090b0c',
+        background_color: '#0a0808',
+        theme_color: '#0a0808',
         categories: ['entertainment', 'lifestyle'],
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

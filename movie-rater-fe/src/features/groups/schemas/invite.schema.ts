@@ -5,7 +5,7 @@ export const inviteSchema = z.object({
   groupId: z.guid().nonoptional({ error: () => t('validation.selectGroupRequired') }),
   inviteeUsername: z
     .string()
-    .min(1, { error: () => t('validation.partnerUsernameRequired') })
+    .min(1, { error: () => t('validation.inviteeUsernameRequired') })
     .max(100, { error: () => t('validation.usernameTooLong') })
     .nonoptional(),
 })

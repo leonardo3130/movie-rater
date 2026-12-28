@@ -67,7 +67,7 @@ export function TvSeasonPage() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Star className="size-4 fill-yellow-500 text-yellow-500" />
+              <Star className="size-4 fill-gold text-gold" />
               <span className="font-semibold">{season.voteAverage.toFixed(1)}</span>
               <span className="text-xs text-muted-foreground">
                 {t('movies.details.votes', { count: formatNumber(season.voteCount) })}
@@ -122,7 +122,7 @@ function EpisodeRow({
           {episode.episodeNumber}
         </div>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="text-sm font-medium leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+          <p className="text-sm font-medium leading-tight line-clamp-1 group-hover:text-gold transition-colors">
             {episode.name}
           </p>
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
@@ -143,7 +143,7 @@ function EpisodeRow({
               </span>
             )}
             <Badge variant="outline" className="text-[10px] px-1.5">
-              <Star className="size-3 fill-yellow-500 text-yellow-500 mr-0.5" />
+              <Star className="size-3 fill-gold text-gold mr-0.5" />
               {episode.voteAverage.toFixed(1)}
             </Badge>
           </div>

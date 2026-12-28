@@ -117,7 +117,7 @@ export function TvShowDetailsPage() {
           <div className="p-6 space-y-6">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
-                <Star className="size-5 fill-yellow-500 text-yellow-500" />
+                <Star className="size-5 fill-gold text-gold" />
                 <span className="font-semibold text-lg">{show.voteAverage.toFixed(1)}</span>
                 <span className="text-xs text-muted-foreground">
                   {t('movies.details.votes', { count: formatNumber(show.voteCount) })}
@@ -149,7 +149,7 @@ export function TvShowDetailsPage() {
                 onClick={() => toggleWatchlist.mutate({ movieId: show.id, value: !isInWatchlist })}
               >
                 <Bookmark
-                  className={cn('size-4', isInWatchlist && 'fill-current text-yellow-400')}
+                  className={cn('size-4', isInWatchlist && 'fill-current text-gold')}
                 />
                 {isInWatchlist ? t('movies.details.removeFromWatchlist') : t('movies.details.addToWatchlist')}
               </Button>
@@ -254,7 +254,7 @@ function SeasonCard({
           </div>
         </div>
         <div>
-          <p className="text-sm font-medium leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+          <p className="text-sm font-medium leading-tight line-clamp-1 group-hover:text-gold transition-colors">
             {seasonLabel}
           </p>
           {season.airDate && (

@@ -63,7 +63,7 @@ export function UserMovieToggle({
           toggleWatchlist.mutate({ movieId, value: !isInWatchlist })
         }}
         className={`rounded-full ${buttonSizeMap[size]} cursor-pointer transition-colors hover:bg-white/10 ${
-          isInWatchlist ? 'text-yellow-400' : 'text-white/60 hover:text-white/90'
+          isInWatchlist ? 'text-gold' : 'text-white/60 hover:text-white/90'
         }`}
         aria-label={isInWatchlist ? t('tv.card.removeFromWatchlist') : t('tv.card.addToWatchlist')}
       >

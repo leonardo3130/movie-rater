@@ -137,7 +137,7 @@ export function LoginPage() {
         {t('auth.login.noAccount')}{' '}
         <Link
           to={{ pathname: '/register', search: searchParams.has('redirect') ? `?redirect=${encodeURIComponent(getSafeRedirect(searchParams))}` : '' }}
-          className="font-medium text-primary underline-offset-4 hover:underline"
+          className="font-medium text-gold underline-offset-4 hover:underline"
         >
           {t('auth.login.createOne')}
         </Link>

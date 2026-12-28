@@ -55,7 +55,7 @@ const NAV_ITEMS: NavItem[] = [
   { icon: Star, labelKey: 'nav.ratings', path: '/ratings' },
   { icon: Heart, labelKey: 'nav.favorites', path: '/favorites' },
   { icon: Bookmark, labelKey: 'nav.watchlist', path: '/watchlist' },
-  { icon: UserPlus, labelKey: 'nav.invitePartner', path: '/invite' },
+  { icon: UserPlus, labelKey: 'nav.invite', path: '/invite' },
 ]
 
 const ADMIN_NAV_ITEM: NavItem = { icon: ShieldCheck, labelKey: 'nav.admin', path: '/admin' }

@@ -177,7 +177,7 @@ export function WatchHistoryPage() {
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-1">
-                  <p className="font-medium text-sm leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+                  <p className="font-medium text-sm leading-tight line-clamp-1 group-hover:text-gold transition-colors">
                     {session.title}
                   </p>
                   <WatchSessionEpisodeLabel
