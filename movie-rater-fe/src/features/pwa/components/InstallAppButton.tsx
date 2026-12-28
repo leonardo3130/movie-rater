@@ -7,11 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
+import { Button } from '@/components/ui/button'
 import { useI18n } from '@src/i18n/use-i18n'
 import { useInstallPrompt } from '../hooks/use-install-prompt'
 
-export function InstallAppButton() {
+export function InstallAppButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const { mode, install } = useInstallPrompt()
   const [iosHelpOpen, setIosHelpOpen] = useState(false)
   const { t } = useI18n()
@@ -22,18 +22,17 @@ export function InstallAppButton() {
 
   return (
     <>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            tooltip={label}
-            onClick={() => (mode === 'prompt' ? install() : setIosHelpOpen(true))}
-            className="text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent"
-          >
-            <Download className="size-4" />
-            <span className="text-sm font-medium group-data-[collapsible=icon]:hidden">{label}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
+      <Button
+        variant={iconOnly ? 'ghost' : 'secondary'}
+        size={iconOnly ? 'icon' : 'default'}
+        className={iconOnly ? undefined : 'w-full'}
+        aria-label={label}
+        title={iconOnly ? label : undefined}
+        onClick={() => (mode === 'prompt' ? install() : setIosHelpOpen(true))}
+      >
+        <Download />
+        {!iconOnly && label}
+      </Button>
 
       <Dialog open={iosHelpOpen} onOpenChange={setIosHelpOpen}>
         <DialogContent>
