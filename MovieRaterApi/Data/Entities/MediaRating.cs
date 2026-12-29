@@ -11,7 +11,7 @@ public class MediaRating
     public Guid UserId { get; set; }
     public Guid MediaId { get; set; }
     public Guid? GroupId { get; set; }
-    public int RatingValue { get; set; }
+    public double RatingValue { get; set; }
     public string? Review { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

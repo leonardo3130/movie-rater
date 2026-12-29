@@ -4,7 +4,7 @@ public class UpsertSeriesRatingRequestDto
 {
     /// <summary>The group the rating is for; null for a personal rating.</summary>
     public Guid? GroupId { get; set; }
-    public int RatingValue { get; set; }
+    public double RatingValue { get; set; }
     public string? Review { get; set; }
 }
 

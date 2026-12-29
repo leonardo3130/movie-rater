@@ -58,7 +58,7 @@ function RatingForm({
   onCancel,
   onSubmit,
 }: RatingFormProps) {
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const {
     control,
     register,
@@ -85,12 +85,12 @@ function RatingForm({
         render={({ field }) => (
           <div className="space-y-4">
             <div className="flex items-end justify-center gap-3">
-              <PopcornBucket value={field.value} className="w-44" />
+              <PopcornBucket value={field.value} className="w-32 min-[24rem]:w-44" />
               <p
                 aria-live="polite"
-                className="w-20 text-7xl leading-[0.9] font-extrabold tracking-tight tabular-nums"
+                className="w-24 text-6xl leading-[0.9] font-extrabold tracking-tight tabular-nums"
               >
-                {field.value || '–'}
+                {field.value ? formatNumber(field.value) : '–'}
               </p>
             </div>
             <PopcornPicker value={field.value} onChange={field.onChange} />

@@ -18,7 +18,7 @@ interface RatedItemCardProps {
 }
 
 export function RatedItemCard({ item, currentUserId }: RatedItemCardProps) {
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const href = item.watchSessionId
     ? `/watch-history/${item.watchSessionId}`
     : `/tv/${item.tmdbId}`
@@ -75,7 +75,7 @@ export function RatedItemCard({ item, currentUserId }: RatedItemCardProps) {
                 {rating.userId === currentUserId ? t('common.you') : rating.username}
               </span>{' '}
               <span className="font-medium tabular-nums text-gold">
-                {rating.ratingValue}/10
+                {formatNumber(rating.ratingValue)}/10
               </span>
               {rating.review && (
                 <p className="text-muted-foreground line-clamp-2 break-words">{rating.review}</p>

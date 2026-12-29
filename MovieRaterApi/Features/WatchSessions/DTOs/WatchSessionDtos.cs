@@ -78,7 +78,7 @@ public class RatingSummaryDto
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public string Username { get; set; } = string.Empty;
-    public int RatingValue { get; set; }
+    public double RatingValue { get; set; }
     public string? Review { get; set; }
 }
 

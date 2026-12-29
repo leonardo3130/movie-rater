@@ -19,7 +19,7 @@ import { useI18n } from '@src/i18n/use-i18n'
 export function WatchSessionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const user = useAuthStore((s) => s.user)
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const { data: session, isLoading, isError } = useWatchSession(id)
   const [rateDialogOpen, setRateDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
@@ -157,7 +157,7 @@ export function WatchSessionDetailPage() {
                 </div>
                 <Badge variant="secondary" className="flex items-center gap-1">
                   <Star className="size-3 fill-gold text-gold" />
-                  {rating.ratingValue}/10
+                  {formatNumber(rating.ratingValue)}/10
                 </Badge>
               </div>
 

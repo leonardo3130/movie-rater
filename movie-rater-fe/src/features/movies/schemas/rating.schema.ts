@@ -4,7 +4,7 @@ import { t } from '@src/stores/locale-store'
 export const createRatingSchema = z.object({
   ratingValue: z
     .number()
-    .int()
+    .multipleOf(0.5)
     .min(1, { error: () => t('validation.ratingMin') })
     .max(10, { error: () => t('validation.ratingMax') }),
   review: z

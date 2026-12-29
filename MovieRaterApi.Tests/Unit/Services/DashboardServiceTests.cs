@@ -509,7 +509,7 @@ public class DashboardServiceTests
         return id;
     }
 
-    private void SeedSeriesRating(Guid seriesId, Guid userId, int ratingValue, Guid? groupId)
+    private void SeedSeriesRating(Guid seriesId, Guid userId, double ratingValue, Guid? groupId)
     {
         _db.MediaRatings.Add(
             new MediaRating
@@ -526,7 +526,7 @@ public class DashboardServiceTests
         _db.SaveChanges();
     }
 
-    private void SeedRating(Guid sessionId, Guid userId, int ratingValue)
+    private void SeedRating(Guid sessionId, Guid userId, double ratingValue)
     {
         _db.Ratings.Add(
             new Rating

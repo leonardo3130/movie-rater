@@ -224,7 +224,7 @@ public class AdminIntegrationTests : IAsyncLifetime
         overview.Groups.Total.Should().Be(1);
         overview.Groups.AverageMembers.Should().Be(1);
         overview.Invitations.Pending.Should().Be(1);
-        overview.Ratings.Distribution.Should().HaveCount(10);
+        overview.Ratings.Distribution.Should().HaveCount(19);
     }
 
     [Fact]

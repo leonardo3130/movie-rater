@@ -17,7 +17,7 @@ namespace MovieRaterApi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0-preview.3.25171.6")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -215,8 +215,8 @@ namespace MovieRaterApi.Migrations
                     b.Property<Guid>("MediaId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("RatingValue")
-                        .HasColumnType("integer");
+                    b.Property<double>("RatingValue")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Review")
                         .HasMaxLength(5000)
@@ -330,8 +330,8 @@ namespace MovieRaterApi.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("RatingValue")
-                        .HasColumnType("integer");
+                    b.Property<double>("RatingValue")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Review")
                         .HasMaxLength(5000)

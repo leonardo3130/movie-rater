@@ -68,7 +68,7 @@ function OverviewContent({
 }
 
 export function AdminPage() {
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const overview = useAdminOverview()
   const [activityDays, setActivityDays] = useState<number>(30)
   const refresh = useRefreshAdmin(activityDays)
@@ -238,8 +238,12 @@ export function AdminPage() {
                   label={t('admin.ratings.distribution')}
                   data={ratings.distribution.map((bucket) => ({
                     key: String(bucket.value),
+                    label: Number.isInteger(bucket.value) ? String(bucket.value) : '',
                     value: bucket.count,
-                    tooltip: t('admin.ratings.tooltip', { value: bucket.value, count: bucket.count }),
+                    tooltip: t('admin.ratings.tooltip', {
+                      value: formatNumber(bucket.value),
+                      count: bucket.count,
+                    }),
                   }))}
                   labelEveryBar
                 />

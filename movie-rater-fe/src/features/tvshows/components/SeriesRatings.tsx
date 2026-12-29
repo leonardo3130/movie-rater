@@ -163,7 +163,7 @@ function SeriesRatingCard({
   removing: boolean
   onRemove: () => void
 }) {
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
 
   return (
     <motion.div
@@ -181,7 +181,7 @@ function SeriesRatingCard({
         </div>
         <Badge variant="secondary" className="ml-auto flex items-center gap-1">
           <Star className="size-3 fill-gold text-gold" />
-          {rating.ratingValue}/10
+          {formatNumber(rating.ratingValue)}/10
         </Badge>
         {isMine && (
           <Button

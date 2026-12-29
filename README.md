@@ -124,10 +124,12 @@ docker compose run --rm api dotnet ef database update
 Movies and episodes are rated per watch session. A whole series is rated once per user and group, with no
 session needed. Ratings are visible to that group only; without a group they are personal, visible to you only.
 
+Every rating goes from 1 to 10, in steps of half a point (`7.5` is valid, `7.3` is rejected).
+
 | Endpoint                          | Purpose                                                                    |
 | --------------------------------- | -------------------------------------------------------------------------- |
 | `GET /api/tv/{tmdbId}/ratings`    | The ratings you can see, split by group, each with its average             |
-| `PUT /api/tv/{tmdbId}/ratings`    | Create or update your rating: `ratingValue` (1-10), `review`, `groupId`    |
+| `PUT /api/tv/{tmdbId}/ratings`    | Create or update your rating: `ratingValue`, `review`, `groupId`           |
 | `DELETE /api/tv/{tmdbId}/ratings` | Remove your rating; `?groupId=` for a group one, omitted for the personal  |
 
 The series must have been opened at least once (`GET /api/tv/{tmdbId}`), otherwise these return 404.
