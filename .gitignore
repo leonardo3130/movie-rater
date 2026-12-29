@@ -63,3 +63,6 @@ logs/
 
 # Secrets
 appsettings.*.local.json
+
+# Local Claude Code skills (contain private hosts)
+.claude/skills/deploy-pi/
