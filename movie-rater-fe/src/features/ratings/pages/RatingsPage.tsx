@@ -1,6 +1,9 @@
 import { useState } from 'react'
-import { Loader2, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader } from '../../layout/components/PageHeader'
+import { PageMessage } from '../../layout/components/PageMessage'
+import { Pagination } from '../../layout/components/Pagination'
 import { FilterSelect } from '../components/FilterSelect'
 import { RatedItemCard } from '../components/RatedItemCard'
 import { useRatedItems } from '../hooks/use-rated-items'
@@ -41,20 +44,11 @@ export function RatingsPage() {
   const totalPages = data ? Math.ceil(data.totalCount / data.pageSize) : 1
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-          <Star className="size-5 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">{t('ratings.heading')}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t('ratings.count', { count: data?.totalCount ?? 0 })}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row">
+    <div className="space-y-12 px-6 pt-10 pb-24">
+      <PageHeader
+        title={t('ratings.heading')}
+        subtitle={data && t('ratings.count', { count: data.totalCount })}
+      >
         <FilterSelect
           label={t('ratings.filters.type')}
           value={mediaType}
@@ -85,39 +79,26 @@ export function RatingsPage() {
             { value: 'Lowest', label: t('ratings.filters.lowest') },
           ]}
         />
-      </div>
+      </PageHeader>
 
-      {isLoading && (
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      {isError ? (
+        <PageMessage
+          title={t('ratings.loadFailed')}
+          action={<Button onClick={() => refetch()}>{t('common.retry')}</Button>}
+        />
+      ) : isLoading || !data ? (
+        <div className="grid gap-14 xl:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-78" />
+          ))}
         </div>
-      )}
-
-      {isError && (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3">
-          <p className="text-muted-foreground">{t('ratings.loadFailed')}</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            {t('common.tryAgain')}
-          </Button>
-        </div>
-      )}
-
-      {!isError && data?.totalCount === 0 && (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
-          <Star className="size-16 text-muted-foreground/30" />
-          <h2 className="text-xl font-semibold">
-            {isFiltered ? t('ratings.noMatches') : t('ratings.emptyTitle')}
-          </h2>
-          {!isFiltered && (
-            <p className="max-w-sm text-sm text-muted-foreground">
-              {t('ratings.emptyDescription')}
-            </p>
-          )}
-        </div>
-      )}
-
-      {!isError && data && data.items.length > 0 && (
-        <div className="grid gap-3 lg:grid-cols-2">
+      ) : data.totalCount === 0 ? (
+        <PageMessage
+          title={isFiltered ? t('ratings.noMatches') : t('ratings.emptyTitle')}
+          description={isFiltered ? undefined : t('ratings.emptyDescription')}
+        />
+      ) : (
+        <div className="grid gap-x-14 gap-y-14 xl:grid-cols-2">
           {data.items.map((item) => (
             <RatedItemCard
               key={item.watchSessionId ?? `${item.mediaId}-${item.groupId ?? ''}`}
@@ -128,28 +109,16 @@ export function RatingsPage() {
         </div>
       )}
 
-      {!isError && (totalPages > 1 || page > 1) && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1 || isFetching}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            {t('common.previous')}
-          </Button>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {page} / {Math.max(totalPages, 1)}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages || isFetching}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('common.next')}
-          </Button>
-        </div>
+      {!isError && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          disabled={isFetching}
+          onChange={(next) => {
+            setPage(next)
+            window.scrollTo({ top: 0 })
+          }}
+        />
       )}
     </div>
   )

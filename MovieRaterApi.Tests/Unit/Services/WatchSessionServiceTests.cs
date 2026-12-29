@@ -86,6 +86,9 @@ public class WatchSessionServiceTests
         SeedSeries(seriesId, 100, "Breaking Bad");
         SeedSeason(seasonId, seriesId, 3578, 5);
         SeedEpisode(episodeId, seasonId, 62085, 5, 3, "Fly");
+        _db.TvSeries.Single(s => s.Id == seriesId).PosterUrl = "series.jpg";
+        _db.TvEpisodes.Single(e => e.Id == episodeId).PosterUrl = "still.jpg";
+        _db.SaveChanges();
 
         var request = new CreateWatchSessionRequestDto
         {
@@ -99,6 +102,7 @@ public class WatchSessionServiceTests
         result.Title.Should().Be("Fly");
         result.MediaType.Should().Be(MediaType.TvEpisode);
         result.SeriesTitle.Should().Be("Breaking Bad");
+        result.PosterUrl.Should().Be("series.jpg");
         result.SeasonNumber.Should().Be(5);
         result.EpisodeNumber.Should().Be(3);
     }

@@ -1,17 +1,23 @@
 import { useState } from 'react'
-import { useParams, Link, useNavigate } from 'react-router'
-import { motion } from 'framer-motion'
-import { Library, Loader2, Pencil, Trash2, Star, Lock, Users, X, ArrowLeft } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { MoviePoster } from '../../movies/components/MoviePoster'
-import { useMovieList } from '../hooks/use-movie-list'
-import { useGroups } from '../../groups/hooks/use-groups'
-import { EditListDialog } from '../components/ListFormDialog'
-import { DeleteListDialog } from '../components/DeleteListDialog'
-import { RemoveMovieDialog } from '../components/RemoveMovieDialog'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Pencil, Trash2, X } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { MovieListItemDto } from '@src/types/movie-list'
 import { useI18n } from '@src/i18n/use-i18n'
+import { useGroups } from '../../groups/hooks/use-groups'
+import { BackLink } from '../../layout/components/BackLink'
+import { PageHeader } from '../../layout/components/PageHeader'
+import { PageMessage } from '../../layout/components/PageMessage'
+import { CardAction } from '../../movies/components/CardAction'
+import { MediaCard } from '../../movies/components/MediaCard'
+import { DeleteListDialog } from '../components/DeleteListDialog'
+import { EditListDialog } from '../components/ListFormDialog'
+import { RemoveMovieDialog } from '../components/RemoveMovieDialog'
+import { useMovieList } from '../hooks/use-movie-list'
+
+const gridClassName =
+  'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] sm:gap-x-5'
 
 export function MovieListDetailPage() {
   const { listId } = useParams<{ listId: string }>()
@@ -30,140 +36,98 @@ export function MovieListDetailPage() {
     ? list.isOwner || (list.canGroupEdit && list.groupIds.some((id) => userGroupIds.has(id)))
     : false
 
+  const backLink = <BackLink to="/lists">{t('lists.backToLists')}</BackLink>
+
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      <div className="space-y-12 px-6 pt-8 pb-24">
+        <Skeleton className="h-14 w-80 max-w-full" />
+        <div className={gridClassName}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="aspect-[2/3]" />
+          ))}
+        </div>
       </div>
     )
   }
 
   if (isError || !list) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <Library className="size-16 text-muted-foreground/30" />
-        <h2 className="text-xl font-semibold">{t('lists.notFound')}</h2>
-        <p className="text-muted-foreground">{t('lists.notFoundDescription')}</p>
-        <Button variant="outline" onClick={() => navigate('/lists')}>
-          {t('lists.backToLists')}
-        </Button>
-        <Button variant="ghost" onClick={() => refetch()}>
-          {t('common.tryAgain')}
-        </Button>
+      <div className="px-6 pt-8 pb-24">
+        {backLink}
+        <PageMessage
+          title={t('lists.notFound')}
+          description={t('lists.notFoundDescription')}
+          action={<Button onClick={() => refetch()}>{t('common.tryAgain')}</Button>}
+        />
       </div>
     )
   }
 
-  const year = (movie: MovieListItemDto) =>
-    movie.releaseDate ? movie.releaseDate.slice(0, 4) : null
-
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/lists')}>
-          <ArrowLeft className="size-4" />
-          {t('lists.backToLists')}
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-start gap-3 justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-heading text-2xl font-bold truncate max-w-full">{list.name}</h1>
-            {list.isPrivate ? (
-              <Badge variant="outline" className="flex items-center gap-1 text-[10px]">
-                <Lock className="size-2.5" />
-                {t('lists.private')}
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="flex items-center gap-1 text-[10px]">
-                <Users className="size-2.5" />
-                {t('lists.shared')}
-              </Badge>
-            )}
-          </div>
-          {list.description && (
-            <p className="text-sm text-muted-foreground mt-1">{list.description}</p>
-          )}
-          <p className="text-xs text-muted-foreground mt-1">
-            {t('lists.movieCount', { count: list.movies.length })}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+    <div className="space-y-12 px-6 pt-8 pb-24">
+      <div className="space-y-8">
+        {backLink}
+        <PageHeader
+          title={list.name}
+          subtitle={
+            <>
+              <p>
+                {t('lists.movieCount', { count: list.movies.length })},{' '}
+                {(list.isPrivate ? t('lists.private') : t('lists.shared')).toLowerCase()}
+              </p>
+              {list.description && (
+                <p className="mt-1 break-words text-foreground">{list.description}</p>
+              )}
+            </>
+          }
+        >
+          {canEdit && (
+            <Button variant="glass" onClick={() => setEditOpen(true)}>
               <Pencil className="size-4" />
               {t('common.edit')}
             </Button>
-            {list.isOwner && (
-              <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
-                <Trash2 className="size-4" />
-                {t('common.delete')}
-              </Button>
-            )}
-          </div>
-        )}
+          )}
+          {list.isOwner && (
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+              <Trash2 className="size-4" />
+              {t('common.delete')}
+            </Button>
+          )}
+        </PageHeader>
       </div>
 
       {list.movies.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <Library className="size-16 text-muted-foreground/30" />
-          <h2 className="text-lg font-semibold">{t('lists.empty')}</h2>
-          <p className="text-muted-foreground">
-            {t('lists.emptyDescription')}
-          </p>
-          <Button onClick={() => navigate('/movies')}>{t('lists.browseMovies')}</Button>
-        </div>
+        <PageMessage
+          title={t('lists.empty')}
+          description={t('lists.emptyDescription')}
+          action={
+            <Link to="/movies" className={buttonVariants()}>
+              {t('lists.browseMovies')}
+            </Link>
+          }
+        />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-          {list.movies.map((movie, index) => {
-            const movieYear = year(movie)
-            return (
-              <motion.div
-                key={movie.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.03, ease: 'easeOut' }}
-                whileHover={{ y: -4 }}
-                className="group shrink-0"
-              >
-                <Link to={`/movies/${movie.tmdbId}`} className="block space-y-2">
-                  <div className="relative overflow-hidden rounded-lg">
-                    <MoviePoster src={movie.posterUrl} alt={movie.title} />
-                    <div className="absolute top-2 right-2">
-                      <Badge variant="secondary" className="flex items-center gap-1 text-xs">
-                        <Star className="size-3 fill-gold text-gold" />
-                        {movie.voteAverage.toFixed(1)}
-                      </Badge>
-                    </div>
-                    {canEdit && (
-                      <div className="absolute bottom-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity focus-within:opacity-100">
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.8 }}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            e.stopPropagation()
-                            setRemovingMovie(movie)
-                          }}
-                          className="rounded-full p-1 cursor-pointer transition-colors hover:bg-red-500/20 text-white/70 hover:text-red-400"
-                          aria-label={t('lists.removeFromListAria', { title: movie.title })}
-                        >
-                          <X className="size-3.5" />
-                        </motion.button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="text-sm font-medium leading-tight text-foreground line-clamp-2 group-hover:text-gold transition-colors">
-                      {movie.title}
-                    </p>
-                    {movieYear && <p className="text-xs text-muted-foreground">{movieYear}</p>}
-                  </div>
-                </Link>
-              </motion.div>
-            )
-          })}
+        <div className={gridClassName}>
+          {list.movies.map((movie) => (
+            <MediaCard
+              key={movie.id}
+              href={`/movies/${movie.tmdbId}`}
+              title={movie.title}
+              posterUrl={movie.posterUrl}
+              voteAverage={movie.voteAverage}
+              subtitle={movie.releaseDate?.slice(0, 4)}
+              actions={
+                canEdit && (
+                  <CardAction
+                    icon={X}
+                    label={t('lists.removeFromListAria', { title: movie.title })}
+                    onClick={() => setRemovingMovie(movie)}
+                  />
+                )
+              }
+            />
+          ))}
         </div>
       )}
 

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+import { PageMessage } from '../../layout/components/PageMessage'
+import { PopcornLogo } from '../../layout/components/PopcornLogo'
 import { Button } from '@/components/ui/button'
 import { acceptInvitation } from '../../../api/endpoints/group.ts'
 import { logout as logoutApi } from '../../../api/endpoints/auth'
@@ -75,39 +76,28 @@ export function AcceptInvitePage() {
   const switchAccount = () => logoutMutation.mutate()
 
   return (
-    <div className="mx-auto max-w-md px-4 pt-8 sm:pt-16">
-      <Card>
-        <CardHeader className="text-center">
-          {state === 'loading' && (
-            <div className="flex justify-center mb-4">
-              <Loader2 className="size-10 animate-spin text-primary" />
-            </div>
-          )}
-          {state === 'success' && (
-            <div className="flex justify-center mb-4">
-              <CheckCircle2 className="size-10 text-green-500" />
-            </div>
-          )}
-          {state === 'error' && (
-            <div className="flex justify-center mb-4">
-              <XCircle className="size-10 text-destructive" />
-            </div>
-          )}
-
-          <CardTitle>
-            {state === 'loading' && t('groups.accept.acceptingTitle')}
-            {state === 'success' && t('groups.accept.successTitle')}
-            {state === 'error' && t('groups.accept.errorTitle')}
-          </CardTitle>
-          <CardDescription>
-            {state === 'loading' && t('groups.accept.acceptingDescription')}
-            {state === 'success' && t('groups.accept.successDescription')}
-            {state === 'error' && errorMessage}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex justify-center">
-          {state === 'error' && (
-            <div className="flex gap-3">
+    <div className="flex flex-col items-center px-6 pt-16 pb-24" aria-live="polite">
+      <PopcornLogo
+        className={cn('h-28', state === 'loading' && 'motion-safe:animate-pulse')}
+      />
+      <PageMessage
+        title={
+          state === 'loading'
+            ? t('groups.accept.acceptingTitle')
+            : state === 'success'
+              ? t('groups.accept.successTitle')
+              : t('groups.accept.errorTitle')
+        }
+        description={
+          state === 'loading'
+            ? t('groups.accept.acceptingDescription')
+            : state === 'success'
+              ? t('groups.accept.successDescription')
+              : errorMessage
+        }
+        action={
+          state === 'error' && (
+            <div className="flex flex-wrap justify-center gap-3">
               <Button variant="outline" onClick={() => navigate('/dashboard')}>
                 {t('groups.accept.goToDashboard')}
               </Button>
@@ -121,9 +111,9 @@ export function AcceptInvitePage() {
                 </Button>
               )}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          )
+        }
+      />
     </div>
   )
 }

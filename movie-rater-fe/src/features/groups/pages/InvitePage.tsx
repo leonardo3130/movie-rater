@@ -1,9 +1,9 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, UserPlus, CheckCircle2, Copy, ExternalLink, Plus } from 'lucide-react'
+import { Copy, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,9 @@ import {
 } from "@/components/ui/select"
 import { Controller } from 'react-hook-form'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { PageHeader } from '../../layout/components/PageHeader'
+import { PopcornLogo } from '../../layout/components/PopcornLogo'
+import { Ticket } from '../../layout/components/Ticket'
 import { inviteSchema, type InviteFormValues } from '../schemas/invite.schema'
 import { inviteInGroup } from '@/src/api/endpoints/group'
 import { useGroups } from '../hooks/use-groups'
@@ -85,144 +87,136 @@ export function InvitePage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 px-4 pt-6 sm:pt-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold flex items-center gap-3">
-          <UserPlus className="size-6 text-primary" />
-          {t('groups.invite.title')}
-        </h1>
-        <p className="text-muted-foreground">
-          {t('groups.invite.description')}
-        </p>
-      </div>
+    <div className="space-y-12 px-6 pt-10 pb-24">
+      <PageHeader title={t('groups.invite.title')} subtitle={t('groups.invite.description')} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('groups.invite.sendTitle')}</CardTitle>
-          <CardDescription>
+      <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-2">
+        <section>
+          <h2 className="text-2xl font-bold tracking-tight">{t('groups.invite.sendTitle')}</h2>
+          <p className="mt-1 mb-6 text-base text-muted-foreground">
             {t('groups.invite.sendDescription')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="inviteeUsername">{t('groups.invite.inviteeUsername')}</Label>
+          </p>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="inviteeUsername">{t('groups.invite.inviteeUsername')}</Label>
+            <Controller
+              name="inviteeUsername"
+              control={control}
+              render={({ field }) => (
+                <UsernameSuggestInput
+                  id="inviteeUsername"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  placeholder={t('groups.invite.usernamePlaceholder')}
+                  aria-invalid={!!errors.inviteeUsername}
+                />
+              )}
+            />
+            {errors.inviteeUsername && (
+              <p className="text-xs text-destructive">{errors.inviteeUsername.message}</p>
+            )}
+          </div>
+
+          <div className='flex flex-wrap items-end gap-3'>
+            <div className="min-w-40 flex-1">
               <Controller
-                name="inviteeUsername"
+                name="groupId"
                 control={control}
-                render={({ field }) => (
-                  <UsernameSuggestInput
-                    id="inviteeUsername"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    placeholder={t('groups.invite.usernamePlaceholder')}
-                    aria-invalid={!!errors.inviteeUsername}
-                  />
-                )}
+                render={({ field }) => {
+                  const selectedGroup = groups.data?.find(
+                    (g) => g.id === field.value
+                  );
+                  return (
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor="groupId">{t('common.group')}</Label>
+                      <Select value={field.value ?? ''} onValueChange={field.onChange} >
+                        <SelectTrigger className="w-full">
+                                                    <SelectValue placeholder={t('common.selectGroup')} >
+                            {selectedGroup?.name}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectLabel>{t('common.groups')}</SelectLabel>
+                            {!(groups.isPending || groups.isLoading) && groups.data && groups.data.map(g =>
+                              <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )
+                }}
               />
-              {errors.inviteeUsername && (
-                <p className="text-xs text-destructive">{errors.inviteeUsername.message}</p>
+              {errors.groupId && (
+                <p className="text-xs text-destructive">{errors.groupId.message}</p>
               )}
             </div>
-
-            <div className='flex gap-2 items-center justify-between'>
-              <div>
-                <Controller
-                  name="groupId"
-                  control={control}
-                  render={({ field }) => {
-                    const selectedGroup = groups.data?.find(
-                      (g) => g.id === field.value
-                    );
-                    return (
-                      <div className='space-y-2'>
-                        <Label htmlFor="groupId">{t('common.group')}</Label>
-                        <Select value={field.value ?? ''} onValueChange={field.onChange} >
-                          <SelectTrigger className="w-full max-w-48">
-                            {/*displyed value*/}
-                            <SelectValue placeholder={t('common.selectGroup')} >
-                              {selectedGroup?.name}
-                            </SelectValue>
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              <SelectLabel>{t('common.groups')}</SelectLabel>
-                              {!(groups.isPending || groups.isLoading) && groups.data && groups.data.map(g =>
-                                <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )
-                  }}
-                />
-                {errors.groupId && (
-                  <p className="text-xs text-destructive">{errors.groupId.message}</p>
-                )}
-              </div>
-              <Button className="cursor-pointer" onClick={() => setOpenModal(true)}>
-                <Plus className="w-5 h-5" />
-                {t('groups.invite.addGroup')}
-              </Button>
-            </div>
-            <Button type="submit" className="w-full" disabled={mutation.isPending}>
-              {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
-              {t('groups.invite.send')}
+            <Button type="button" variant="outline" onClick={() => setOpenModal(true)}>
+              <Plus className="size-4" />
+              {t('groups.invite.addGroup')}
             </Button>
-          </form>
-        </CardContent>
-      </Card>
+          </div>
+          <Button type="submit" size="lg" className="w-full" disabled={mutation.isPending}>
+            {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
+            {t('groups.invite.send')}
+          </Button>
+        </form>
+        </section>
 
-      <CreateGroupDialog open={openModal} onOpenChange={(value: boolean) => setOpenModal(value)} />
-
-      {result && (
-        <Card className="border-primary/30">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="size-5 text-green-500" />
-              <CardTitle className="text-base">{t('groups.invite.sentTitle')}</CardTitle>
-            </div>
-            <CardDescription>
+        {result && (
+          <section aria-live="polite">
+            <h2 className="text-2xl font-bold tracking-tight">{t('groups.invite.sentTitle')}</h2>
+            <p className="mt-1 mb-6 text-base text-muted-foreground">
               {t('groups.invite.sentDescription')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>{t('groups.invite.tokenLabel')}</Label>
-              <div className="flex gap-2">
-                <Input
-                  readOnly
-                  value={result.inviteToken}
-                  className="font-mono text-xs"
+            </p>
+            <Ticket stub={<PopcornLogo className="h-16 sm:h-20" />}>
+              <div className="space-y-5 p-5 text-base sm:px-7">
+                <CopyField
+                  label={t('groups.invite.acceptByVisiting')}
+                  value={`${window.location.origin}/invite/accept?token=${result.inviteToken}`}
+                  copyLabel={t('groups.invite.copyLink')}
+                  onCopy={copyLink}
                 />
-                <Button variant="outline" size="icon" onClick={copyToken} title={t('groups.invite.copyToken')}>
-                  <Copy className="size-4" />
-                </Button>
+                <CopyField
+                  label={t('groups.invite.tokenLabel')}
+                  value={result.inviteToken}
+                  copyLabel={t('groups.invite.copyToken')}
+                  onCopy={copyToken}
+                />
+                <p className="text-muted-foreground">
+                  {t('groups.invite.expires', { date: formatDate(result.expiresAt) })}
+                </p>
               </div>
-            </div>
+            </Ticket>
+          </section>
+        )}
+      </div>
 
-            <div className="text-xs text-muted-foreground space-y-1">
-              <p>{t('groups.invite.expires', { date: formatDate(result.expiresAt) })}</p>
-            </div>
+      <CreateGroupDialog open={openModal} onOpenChange={setOpenModal} />
+    </div>
+  )
+}
 
-            <div className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">
-              <p className="font-medium mb-1 flex items-center gap-1">
-                <ExternalLink className="size-3.5" />
-                {t('groups.invite.acceptByVisiting')}
-              </p>
-              <div className="flex gap-2 mt-1">
-                <code className="flex-1 text-xs bg-background rounded px-2 py-1 break-all">
-                  {window.location.origin}/invite/accept?token={result.inviteToken}
-                </code>
-                <Button variant="outline" size="icon" onClick={copyLink} title={t('groups.invite.copyLink')} className="shrink-0">
-                  <Copy className="size-4" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+interface CopyFieldProps {
+  label: string
+  value: string
+  copyLabel: string
+  onCopy: () => void
+}
+
+function CopyField({ label, value, copyLabel, onCopy }: CopyFieldProps) {
+  const id = useId()
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex gap-2">
+        <Input id={id} readOnly value={value} className="font-mono text-sm" />
+        <Button variant="outline" size="icon" aria-label={copyLabel} title={copyLabel} onClick={onCopy}>
+          <Copy className="size-4" />
+        </Button>
+      </div>
     </div>
   )
 }

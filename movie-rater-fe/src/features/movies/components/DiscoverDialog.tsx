@@ -20,7 +20,7 @@ interface DiscoverDialogProps {
 
 export function DiscoverDialog({ open, onOpenChange }: DiscoverDialogProps) {
   const { data: genresData } = useGenres()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const setDiscoverFilters = useMoviesStore((s) => s.setDiscoverFilters)
   const setPage = useMoviesStore((s) => s.setPage)
   const setMode = useMoviesStore((s) => s.setMode)
@@ -145,7 +145,7 @@ export function DiscoverDialog({ open, onOpenChange }: DiscoverDialogProps) {
 
           <div className="space-y-2">
             <Label>
-            {t('movies.discover.minimumRating', { value: voteAverageGte?.toFixed(1) ?? '0.0' })}
+            {t('movies.discover.minimumRating', { value: formatNumber(voteAverageGte ?? 0, { minimumFractionDigits: 1 }) })}
           </Label>
             <Slider
               min={0}

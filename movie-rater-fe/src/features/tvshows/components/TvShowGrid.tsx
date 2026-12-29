@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, SearchX } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PageMessage } from '../../layout/components/PageMessage'
+import { Pagination } from '../../layout/components/Pagination'
 import { TvShowCard } from './TvShowCard'
 import type { TvShowSummaryDto } from '@src/types/tv'
 import { useTvStore } from '../stores/tv-store'
@@ -20,12 +20,7 @@ export function TvShowGrid({ shows, isLoading, totalPages, emptyMessage }: TvSho
   const { t } = useI18n()
 
   if (!isLoading && (!shows || shows.length === 0)) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-        <SearchX className="size-12 mb-3" />
-        <p className="text-sm">{emptyMessage ?? t('tv.grid.noResults')}</p>
-      </div>
-    )
+    return <PageMessage title={emptyMessage ?? t('tv.grid.noResults')} />
   }
 
   return (
@@ -47,31 +42,7 @@ export function TvShowGrid({ shows, isLoading, totalPages, emptyMessage }: TvSho
             ))}
       </motion.div>
 
-      {totalPages && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            <ChevronLeft className="size-4" />
-            {t('common.previous')}
-          </Button>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            {t('common.next')}
-            <ChevronRight className="size-4" />
-          </Button>
-        </div>
-      )}
+      {totalPages && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
     </div>
   )
 }

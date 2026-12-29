@@ -2,7 +2,7 @@ import { RatingDialog } from './RatingDialog'
 import { useCreateRating } from '../hooks/use-create-rating'
 import { useUpdateRating } from '../hooks/use-update-rating'
 import { useAuthStore } from '../../../stores/auth-store'
-import type { RatingResponseDto } from '@src/types/rating'
+import type { RatingSummaryDto } from '@src/types/watch-session'
 import { useI18n } from '@src/i18n/use-i18n'
 
 interface RateMovieDialogProps {
@@ -10,7 +10,7 @@ interface RateMovieDialogProps {
   onOpenChange: (open: boolean) => void
   watchSessionId: string
   title: string
-  existingRating?: RatingResponseDto | null
+  existingRating?: RatingSummaryDto | null
 }
 
 export function RateMovieDialog({

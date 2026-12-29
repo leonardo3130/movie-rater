@@ -21,7 +21,7 @@ export function FilterSelect<T extends string>({
 }: FilterSelectProps<T>) {
   return (
     <Select value={value} onValueChange={(next) => next !== null && onChange(next as T)}>
-      <SelectTrigger aria-label={label} className="w-full sm:w-44">
+      <SelectTrigger aria-label={label} className="w-full text-base font-semibold sm:w-auto sm:min-w-44">
         <SelectValue>{options.find((o) => o.value === value)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>

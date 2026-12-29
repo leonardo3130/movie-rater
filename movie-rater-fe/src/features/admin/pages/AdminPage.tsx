@@ -6,13 +6,13 @@ import {
   Clapperboard,
   Film,
   RefreshCw,
-  ShieldCheck,
   Star,
   UserRoundX,
   Users,
   UsersRound,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '../../layout/components/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -41,7 +41,7 @@ function Section({
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+        <h2 className="text-2xl font-bold tracking-tight">
           {title}
         </h2>
         {action}
@@ -86,35 +86,32 @@ export function AdminPage() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className="space-y-8 p-4 md:p-6"
+      className="space-y-12 px-6 pt-10 pb-24"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <ShieldCheck className="size-6 text-primary" />
-            {t('admin.heading')}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t('admin.subtitle')}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {overview.data && (
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {t('admin.updatedAt', {
-                time: formatDate(overview.data.generatedAt, { timeStyle: 'short' }),
-              })}
-            </span>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refresh.mutate()}
-            disabled={refresh.isPending}
-          >
-            <RefreshCw className={cn('size-4', refresh.isPending && 'animate-spin')} />
-            {t('admin.refresh')}
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        title={t('admin.heading')}
+        subtitle={
+          <>
+            <p>{t('admin.subtitle')}</p>
+            {overview.data && (
+              <p className="tabular-nums">
+                {t('admin.updatedAt', {
+                  time: formatDate(overview.data.generatedAt, { timeStyle: 'short' }),
+                })}
+              </p>
+            )}
+          </>
+        }
+      >
+        <Button
+          variant="outline"
+          onClick={() => refresh.mutate()}
+          disabled={refresh.isPending}
+        >
+          <RefreshCw className={cn('size-4', refresh.isPending && 'animate-spin')} />
+          {t('admin.refresh')}
+        </Button>
+      </PageHeader>
 
       {overview.isError && <p className="text-sm text-destructive">{t('admin.loadFailed')}</p>}
 

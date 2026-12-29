@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Bookmark, ExternalLink, Heart, ListPlus, Play } from 'lucide-react'
+import { ExternalLink, ListPlus, Play } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { useI18n } from '@src/i18n/use-i18n'
 import { useUserMovieStore } from '@src/stores/user-movie-store'
 import type { MovieDetailsResponse } from '@src/types/movie'
 import { AddToListDialog } from '../../movie-lists/components/AddToListDialog'
-import { useToggleFavorite } from '../../user-movie/hooks/use-toggle-favorite'
-import { useToggleWatchlist } from '../../user-movie/hooks/use-toggle-watchlist'
+import { HeroToggles } from '../../user-movie/components/HeroToggles'
 import { WatchAndRateDialogs } from './WatchAndRateDialogs'
 
 const linkClassName = buttonVariants({ variant: 'glass', size: 'lg' })
@@ -14,8 +13,6 @@ const linkClassName = buttonVariants({ variant: 'glass', size: 'lg' })
 export function MovieDetailsActions({ movie }: { movie: MovieDetailsResponse }) {
   const { t } = useI18n()
   const movieId = String(movie.tmdbId)
-  const toggleFavorite = useToggleFavorite()
-  const toggleWatchlist = useToggleWatchlist()
   const favoriteIds = useUserMovieStore((s) => s.favoriteIds)
   const watchlistIds = useUserMovieStore((s) => s.watchlistIds)
   const isFavorite = movie.isFavorite || favoriteIds.has(movieId)
@@ -32,24 +29,7 @@ export function MovieDetailsActions({ movie }: { movie: MovieDetailsResponse }) 
       <Button size="lg" onClick={() => setWatchOpen(true)}>
         {t('movies.details.markAsWatched')}
       </Button>
-      <Button
-        size="lg"
-        variant="glass"
-        aria-pressed={isFavorite}
-        onClick={() => toggleFavorite.mutate({ movieId, value: !isFavorite })}
-      >
-        <Heart className="size-5" fill={isFavorite ? 'currentColor' : 'none'} />
-        {t('nav.favorites')}
-      </Button>
-      <Button
-        size="lg"
-        variant="glass"
-        aria-pressed={isInWatchlist}
-        onClick={() => toggleWatchlist.mutate({ movieId, value: !isInWatchlist })}
-      >
-        <Bookmark className="size-5" fill={isInWatchlist ? 'currentColor' : 'none'} />
-        {t('nav.watchlist')}
-      </Button>
+      <HeroToggles movieId={movieId} isFavorite={isFavorite} isInWatchlist={isInWatchlist} />
       <Button size="lg" variant="glass" onClick={() => setAddToListOpen(true)}>
         <ListPlus className="size-5" />
         {t('movies.details.addToList')}

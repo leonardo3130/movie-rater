@@ -1,10 +1,10 @@
 import { useI18n } from '@src/i18n/use-i18n'
 import type { MovieDetailsResponse } from '@src/types/movie'
+import { AverageRating } from './AverageRating'
 import { MovieCast } from './MovieCast'
-import { PopcornRating } from './PopcornRating'
 
 export function MovieFacts({ movie }: { movie: MovieDetailsResponse }) {
-  const { t, formatNumber, formatCurrency, formatRuntime } = useI18n()
+  const { t, formatCurrency, formatRuntime } = useI18n()
 
   const summary = [
     movie.releaseDate?.slice(0, 4),
@@ -27,25 +27,7 @@ export function MovieFacts({ movie }: { movie: MovieDetailsResponse }) {
         </div>
 
         <div className="space-y-4 text-base">
-          {movie.voteCount > 0 && (
-            <div>
-              <div className="flex items-center gap-3">
-                <PopcornRating value={movie.voteAverage} className="w-52" />
-                <strong className="text-lg text-gold tabular-nums">
-                  {formatNumber(movie.voteAverage, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  })}
-                </strong>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {t('movies.details.votes', {
-                  count: movie.voteCount,
-                  votes: formatNumber(movie.voteCount),
-                })}
-              </p>
-            </div>
-          )}
+          <AverageRating value={movie.voteAverage} voteCount={movie.voteCount} />
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             {movie.budget > 0 && (
               <>

@@ -6,7 +6,7 @@ import type { DashboardResponseDto } from '@src/types/dashboard'
 import { useI18n } from '@src/i18n/use-i18n'
 import { useGroups } from '../../groups/hooks/use-groups'
 import { CinemaHero } from '../components/CinemaHero'
-import { DashboardMessage } from '../components/DashboardMessage'
+import { PageMessage } from '../../layout/components/PageMessage'
 import { FavoriteGenres } from '../components/FavoriteGenres'
 import { GroupBar } from '../components/GroupBar'
 import { Highlights } from '../components/Highlights'
@@ -33,12 +33,12 @@ export function DashboardPage() {
         )}
 
         {failed ? (
-          <DashboardMessage
+          <PageMessage
             title={t('dashboard.failedToLoad')}
             action={<Button onClick={() => failed.refetch()}>{t('common.retry')}</Button>}
           />
         ) : groups.data && !group ? (
-          <DashboardMessage
+          <PageMessage
             title={t('dashboard.noGroups')}
             description={t('dashboard.noGroupsDescription')}
             action={
@@ -66,7 +66,7 @@ function DashboardContent({ data }: { data: DashboardResponseDto }) {
 
   if (data.moviesWatched === 0) {
     return (
-      <DashboardMessage
+      <PageMessage
         title={t('dashboard.noMoviesYet')}
         description={t('dashboard.firstMovieDescription')}
         action={

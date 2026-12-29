@@ -554,6 +554,36 @@ public class MovieListServiceTests
         memberResult.Single().IsOwner.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task GetAllAsync_ReturnsFirstFourPosters_InTheOrderMoviesWereAdded()
+    {
+        var ownerId = SeedUser("owner");
+        var list = await _sut.CreateAsync(
+            new CreateMovieListRequestDto { Name = "Covers" },
+            ownerId
+        );
+        for (var i = 0; i < 6; i++)
+        {
+            var movieId = SeedMovie($"Movie {i}");
+            // The second movie has no poster and must be skipped
+            _db.Movies.Single(m => m.Id == movieId).PosterUrl = i == 1 ? null : $"{i}.jpg";
+            _db.MediaListMedias.Add(
+                new MediaListMedia
+                {
+                    MediaListId = list.Id,
+                    MediaId = movieId,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(i),
+                }
+            );
+        }
+        _db.SaveChanges();
+
+        var result = await _sut.GetAllAsync(ownerId);
+
+        result.Single().MovieCount.Should().Be(6);
+        result.Single().PosterUrls.Should().Equal("0.jpg", "2.jpg", "3.jpg", "4.jpg");
+    }
+
     private Guid SeedUser(string username)
     {
         var id = Guid.NewGuid();

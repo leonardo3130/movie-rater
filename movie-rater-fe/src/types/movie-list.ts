@@ -20,6 +20,8 @@ export interface MovieListBaseDto {
 export interface MovieListSummaryDto extends MovieListBaseDto {
   isOwner: boolean
   movieCount: number
+  /** Posters of the first movies added, up to four */
+  posterUrls: string[]
   createdAt: string
   lastUpdatedAt: string
 }
