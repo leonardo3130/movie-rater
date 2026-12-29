@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RatingDialog } from '../../movies/components/RatingDialog'
-import { Stars } from '../../movies/components/Stars'
+import { PopcornRating } from '../../movies/components/PopcornRating'
 import { FilterSelect } from '../../ratings/components/FilterSelect'
 import { useGroups } from '../../groups/hooks/use-groups'
 import {
@@ -22,10 +22,9 @@ const PERSONAL = 'personal'
 interface SeriesRatingsProps {
   seriesTmdbId: number
   title: string
-  posterUrl: string | null
 }
 
-export function SeriesRatings({ seriesTmdbId, title, posterUrl }: SeriesRatingsProps) {
+export function SeriesRatings({ seriesTmdbId, title }: SeriesRatingsProps) {
   const { t } = useI18n()
   const { data, isLoading, isError, refetch } = useSeriesRatings(seriesTmdbId)
   const groups = useGroups()
@@ -136,7 +135,6 @@ export function SeriesRatings({ seriesTmdbId, title, posterUrl }: SeriesRatingsP
           myRating ? t('movies.ratingDialog.editDescription') : t('tv.ratings.rateDescription')
         }
         title={title}
-        posterUrl={posterUrl}
         initialValue={myRating}
         cancelLabel={t('common.cancel')}
         submitLabel={
@@ -200,7 +198,7 @@ function SeriesRatingCard({
       </div>
 
       <div className="ml-10">
-        <Stars value={rating.ratingValue} size="sm" readonly />
+        <PopcornRating value={rating.ratingValue} />
         {rating.review && (
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed break-words whitespace-pre-line">
             {rating.review}

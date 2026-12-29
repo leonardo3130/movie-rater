@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { useParams } from 'react-router'
+import { MovieHero } from '../components/MovieHero'
 import { MovieSearchBar } from '../components/MovieSearchBar'
 import { MovieRow } from '../components/MovieRow'
 import { MovieGrid } from '../components/MovieGrid'
@@ -26,15 +28,34 @@ export function MoviesPage() {
   const { data: searchResults, isLoading: searchLoading } = useSearchMovies(searchQuery, pages.search)
   const { data: discoverResults, isLoading: discoverLoading } = useDiscoverMovies(discoverFilters, pages.discover)
 
+  // The hero always shows the first page, whatever page the row below is on.
+  const { data: featured, isLoading: featuredLoading } = useNowPlaying(1)
+  const heroMovie = featured?.results.find((movie) => movie.backdropUrl)
+  const showHero = mode === 'home' && (featuredLoading || !!heroMovie)
+
+  // The hero comes and goes with the mode: keep the search bar in sight when it does.
+  const searchRef = useRef<HTMLDivElement>(null)
+  const previousMode = useRef(mode)
+  useEffect(() => {
+    if (previousMode.current === mode) return
+    previousMode.current = mode
+    if (mode === 'home') searchRef.current?.scrollIntoView({ block: 'center' })
+    else window.scrollTo({ top: 0 })
+  }, [mode])
+
   return (
     <div>
-      <div className="p-6 space-y-8">
-        <MovieSearchBar />
+      {showHero && <MovieHero movie={heroMovie} />}
+      <div className="space-y-12 p-6">
+        <div ref={searchRef}>
+          <MovieSearchBar />
+        </div>
 
         {mode === 'home' && (
           <>
             <MovieRow
               title={t('movies.page.topRated')}
+              ranked
               movies={topRated?.results}
               isLoading={topRatedLoading}
               page={pages.topRated}

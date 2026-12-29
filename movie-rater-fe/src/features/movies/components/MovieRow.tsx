@@ -3,10 +3,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MovieCard } from './MovieCard'
+import { useI18n } from '@src/i18n/use-i18n'
 import type { MovieSummaryDto } from '@src/types/movie'
 
 interface MovieRowProps {
   title: string
+  /** Shows each movie's position as a large numeral */
+  ranked?: boolean
   movies: MovieSummaryDto[] | undefined
   isLoading: boolean
   page: number
@@ -15,8 +18,10 @@ interface MovieRowProps {
 }
 
 const SCROLL_AMOUNT = 800
+const CARD_WIDTH = 'w-40 shrink-0 md:w-48'
 
-export function MovieRow({ title, movies, isLoading, page, totalPages, onPageChange }: MovieRowProps) {
+export function MovieRow({ title, ranked = false, movies, isLoading, page, totalPages, onPageChange }: MovieRowProps) {
+  const { t } = useI18n()
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const scroll = (direction: 'left' | 'right') => {
@@ -26,10 +31,10 @@ export function MovieRow({ title, movies, isLoading, page, totalPages, onPageCha
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="font-heading text-lg font-medium tracking-tight">{title}</h2>
+          <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
           {totalPages && totalPages > 1 && (
             <div className="flex items-center gap-1">
               <Button
@@ -40,7 +45,7 @@ export function MovieRow({ title, movies, isLoading, page, totalPages, onPageCha
               >
                 <ChevronLeft className="size-3" />
               </Button>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                 {page} / {totalPages}
               </span>
               <Button
@@ -54,11 +59,11 @@ export function MovieRow({ title, movies, isLoading, page, totalPages, onPageCha
             </div>
           )}
         </div>
-        <div className="flex gap-1">
-          <Button variant="ghost" size="icon-sm" onClick={() => scroll('left')}>
+        <div className="hidden gap-1 sm:flex">
+          <Button variant="ghost" size="icon" aria-label={t('common.previous')} onClick={() => scroll('left')}>
             <ChevronLeft className="size-4" />
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => scroll('right')}>
+          <Button variant="ghost" size="icon" aria-label={t('common.next')} onClick={() => scroll('right')}>
             <ChevronRight className="size-4" />
           </Button>
         </div>
@@ -70,14 +75,26 @@ export function MovieRow({ title, movies, isLoading, page, totalPages, onPageCha
       >
         {isLoading
           ? Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="w-[160px] shrink-0 space-y-2">
+              <div key={i} className={`${CARD_WIDTH} space-y-2`}>
                 <Skeleton className="aspect-[2/3] w-full rounded-lg" />
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-3 w-16" />
               </div>
             ))
           : movies?.map((movie, i) => (
-              <MovieCard key={movie.tmdbId} movie={movie} index={i} />
+              <div key={movie.tmdbId} className="flex shrink-0">
+                {ranked && (
+                  <span
+                    aria-hidden="true"
+                    className="-mr-2 min-w-16 text-right text-[10rem] leading-60 font-black tracking-[-0.08em] text-[#453b38] select-none md:min-w-24 md:text-[13rem] md:leading-72"
+                  >
+                    {(page - 1) * movies.length + i + 1}
+                  </span>
+                )}
+                <div className={`relative ${CARD_WIDTH}`}>
+                  <MovieCard movie={movie} />
+                </div>
+              </div>
             ))}
       </div>
     </section>

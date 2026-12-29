@@ -32,7 +32,7 @@ export function TvShowGrid({ shows, isLoading, totalPages, emptyMessage }: TvSho
     <div className="space-y-6">
       <motion.div
         layout
-        className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]"
+        className="grid gap-x-4 gap-y-6 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]"
       >
         {isLoading
           ? Array.from({ length: 12 }).map((_, i) => (
@@ -42,8 +42,8 @@ export function TvShowGrid({ shows, isLoading, totalPages, emptyMessage }: TvSho
                 <Skeleton className="h-3 w-16" />
               </div>
             ))
-          : shows?.map((show, i) => (
-              <TvShowCard key={show.tmdbId} show={show} index={i} />
+          : shows?.map((show) => (
+              <TvShowCard key={show.tmdbId} show={show} />
             ))}
       </motion.div>
 

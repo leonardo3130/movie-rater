@@ -36,7 +36,7 @@ export function MovieGrid({ movies, isLoading, totalPages, category }: MovieGrid
     <div className="space-y-6">
       <motion.div
         layout
-        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 max-sm:*:w-full"
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 gap-y-6"
       >
         {isLoading
           ? Array.from({ length: 12 }).map((_, i) => (
@@ -46,8 +46,8 @@ export function MovieGrid({ movies, isLoading, totalPages, category }: MovieGrid
                 <Skeleton className="h-3 w-16" />
               </div>
             ))
-          : movies?.map((movie, i) => (
-              <MovieCard key={movie.tmdbId} movie={movie} index={i} />
+          : movies?.map((movie) => (
+              <MovieCard key={movie.tmdbId} movie={movie} />
             ))}
       </motion.div>
 

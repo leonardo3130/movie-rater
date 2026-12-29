@@ -70,7 +70,7 @@ export function TvSeasonPage() {
               <Star className="size-4 fill-gold text-gold" />
               <span className="font-semibold">{season.voteAverage.toFixed(1)}</span>
               <span className="text-xs text-muted-foreground">
-                {t('movies.details.votes', { count: formatNumber(season.voteCount) })}
+                {t('movies.details.votes', { count: season.voteCount, votes: formatNumber(season.voteCount) })}
               </span>
             </div>
             {season.overview && (

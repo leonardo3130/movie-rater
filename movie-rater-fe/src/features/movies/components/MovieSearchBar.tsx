@@ -35,17 +35,19 @@ export function MovieSearchBar() {
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex items-center gap-3">
+        <div className="relative max-w-md flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
             placeholder={t('movies.search.placeholder')}
-            className="pl-9 pr-8"
+            className="h-12 pr-9 pl-10 text-base"
           />
           {localQuery && (
             <button
+              type="button"
+              aria-label={t('movies.search.clear')}
               onClick={handleClear}
               className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
             >
@@ -54,8 +56,8 @@ export function MovieSearchBar() {
           )}
         </div>
         <Button
-          variant="outline"
-          size="sm"
+          variant="secondary"
+          size="lg"
           onClick={() => setDiscoverOpen(true)}
         >
           <SlidersHorizontal className="size-4" />
