@@ -64,8 +64,7 @@ public class DashboardService : IDashboardService
             .GroupBy(s => s.MediaId)
             .Select(g => new
             {
-                MediaId = g.Key,
-                Title = g.First().Media.Title,
+                g.First().Media,
                 WatchedCount = g.Count(),
                 AvgRating = Math.Round(g.SelectMany(s => s.Ratings).Average(r => r.RatingValue), 2),
             })
@@ -79,26 +78,22 @@ public class DashboardService : IDashboardService
             var highest = movieRatings.OrderByDescending(m => m.AvgRating).First();
             var lowest = movieRatings.OrderByDescending(m => m.AvgRating).Last();
 
-            highestRated = new MovieStatDto
-            {
-                MovieId = highest.MediaId,
-                Title = highest.Title,
-                AverageRating = highest.AvgRating,
-                WatchedCount = highest.WatchedCount,
-            };
+            highestRated = DescribeMedia<MovieStatDto>(highest.Media);
+            highestRated.AverageRating = highest.AvgRating;
+            highestRated.WatchedCount = highest.WatchedCount;
 
-            lowestRated = new MovieStatDto
-            {
-                MovieId = lowest.MediaId,
-                Title = lowest.Title,
-                AverageRating = lowest.AvgRating,
-                WatchedCount = lowest.WatchedCount,
-            };
+            lowestRated = DescribeMedia<MovieStatDto>(lowest.Media);
+            lowestRated.AverageRating = lowest.AvgRating;
+            lowestRated.WatchedCount = lowest.WatchedCount;
         }
 
         var highestRatedSeries = await GetHighestRatedSeriesAsync(userId, groupId);
 
         var disagreementInfo = await GetDisagreementInfoAsync(userId, groupId);
+
+        await AddEpisodeDetailsAsync(
+            [highestRated, lowestRated, disagreementInfo.BiggestDisagreement]
+        );
 
         var rewatchCount = sessions
             .GroupBy(s => s.MediaId)
@@ -134,6 +129,54 @@ public class DashboardService : IDashboardService
         };
     }
 
+    private static T DescribeMedia<T>(Media media)
+        where T : MovieStatDto, new() =>
+        new()
+        {
+            MovieId = media.Id,
+            MediaType = media.MediaType,
+            TmdbId = media.TmdbId,
+            Title = media.Title,
+            PosterUrl = media.PosterUrl,
+        };
+
+    /// <summary>
+    /// Adds what is needed to link an episode, and swaps its landscape still for the series poster.
+    /// </summary>
+    private async Task AddEpisodeDetailsAsync(MovieStatDto?[] stats)
+    {
+        var episodeStats = stats
+            .OfType<MovieStatDto>()
+            .Where(s => s.MediaType == MediaType.TvEpisode)
+            .ToList();
+        if (episodeStats.Count == 0)
+            return;
+
+        var ids = episodeStats.Select(s => s.MovieId).Distinct().ToList();
+        var episodes = await _db
+            .TvEpisodes.Where(e => ids.Contains(e.Id))
+            .Select(e => new
+            {
+                e.Id,
+                e.SeasonNumber,
+                e.EpisodeNumber,
+                SeriesTmdbId = e.Season.Series.TmdbId,
+                SeriesPosterUrl = e.Season.Series.PosterUrl,
+            })
+            .ToDictionaryAsync(e => e.Id);
+
+        foreach (var stat in episodeStats)
+        {
+            if (!episodes.TryGetValue(stat.MovieId, out var episode))
+                continue;
+
+            stat.SeriesTmdbId = episode.SeriesTmdbId;
+            stat.SeasonNumber = episode.SeasonNumber;
+            stat.EpisodeNumber = episode.EpisodeNumber;
+            stat.PosterUrl = episode.SeriesPosterUrl ?? stat.PosterUrl;
+        }
+    }
+
     /// <summary>
     /// Uses only whole-series ratings, which are kept out of every session-based statistic.
     /// Without a group, all of the user's own ratings count.
@@ -147,11 +190,17 @@ public class DashboardService : IDashboardService
             : ratings.Where(r => r.GroupId == groupId);
 
         var highest = await ratings
-            .GroupBy(r => new { r.Media.TmdbId, r.Media.Title })
+            .GroupBy(r => new
+            {
+                r.Media.TmdbId,
+                r.Media.Title,
+                r.Media.PosterUrl,
+            })
             .Select(g => new
             {
                 g.Key.TmdbId,
                 g.Key.Title,
+                g.Key.PosterUrl,
                 Average = g.Average(r => r.RatingValue),
             })
             .OrderByDescending(s => s.Average)
@@ -164,6 +213,7 @@ public class DashboardService : IDashboardService
             {
                 TmdbId = highest.TmdbId,
                 Title = highest.Title,
+                PosterUrl = highest.PosterUrl,
                 AverageRating = Math.Round(highest.Average, 2),
             };
     }
@@ -331,7 +381,7 @@ public class DashboardService : IDashboardService
 
     // TODO:: add user infos for the 2 involed in the boggest disagreement
     private async Task<(
-        MovieStatDto? BiggestDisagreement,
+        DisagreementStatDto? BiggestDisagreement,
         double AverageDisagreement
     )> GetDisagreementInfoAsync(Guid userId, Guid? groupId)
     {
@@ -351,22 +401,28 @@ public class DashboardService : IDashboardService
             .Select(s =>
             {
                 var ratings = s.Ratings.ToList();
-                var diff = Math.Abs(
-                    ratings.Min(r => r.RatingValue) - ratings.Max(r => r.RatingValue)
-                );
-                return new { Session = s, Disagreement = diff };
+                var lowest = ratings.Min(r => r.RatingValue);
+                var highest = ratings.Max(r => r.RatingValue);
+                return new
+                {
+                    Session = s,
+                    Lowest = lowest,
+                    Highest = highest,
+                    Disagreement = highest - lowest,
+                };
             })
             .ToList();
 
         var biggest = disagreements.OrderByDescending(d => d.Disagreement).First();
 
-        var biggestDisagreement = new MovieStatDto
-        {
-            MovieId = biggest.Session.MediaId,
-            Title = biggest.Session.Media.Title,
-            AverageRating = Math.Round(biggest.Session.Ratings.Average(r => r.RatingValue), 2),
-            WatchedCount = 1,
-        };
+        var biggestDisagreement = DescribeMedia<DisagreementStatDto>(biggest.Session.Media);
+        biggestDisagreement.AverageRating = Math.Round(
+            biggest.Session.Ratings.Average(r => r.RatingValue),
+            2
+        );
+        biggestDisagreement.WatchedCount = 1;
+        biggestDisagreement.LowestRating = biggest.Lowest;
+        biggestDisagreement.HighestRating = biggest.Highest;
 
         var averageDisagreement = Math.Round(disagreements.Average(d => d.Disagreement), 2);
 
@@ -403,11 +459,13 @@ public class DashboardService : IDashboardService
         }
 
         var currentStreak = 0;
-        var todayWeekStart = GetWeekStart(DateTime.UtcNow);
+        var thisWeek = GetWeekStart(DateTime.UtcNow);
+        // The week in progress only breaks the streak once it is over.
+        var streakEnd = distinctWeeks[^1] < thisWeek ? thisWeek.AddDays(-7) : thisWeek;
 
         for (var i = distinctWeeks.Count - 1; i >= 0; i--)
         {
-            var expected = todayWeekStart.AddDays(-(currentStreak * 7));
+            var expected = streakEnd.AddDays(-(currentStreak * 7));
             var diff = (expected - distinctWeeks[i]).Days;
             if (Math.Abs(diff) <= 3)
             {

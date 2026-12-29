@@ -1,3 +1,4 @@
+import { mediaHref } from '../../movies/media-href'
 import { MediaCard } from '../../movies/components/MediaCard'
 import { UserMovieToggle } from './UserMovieToggle'
 import { WatchSessionEpisodeLabel } from '../../movies/components/WatchSessionEpisodeLabel'
@@ -7,23 +8,6 @@ interface UserMovieCardProps {
   item: UserMovieWithMovie
   isFavorite: boolean
   isInWatchlist: boolean
-}
-
-function mediaHref(item: UserMovieWithMovie): string {
-  switch (item.mediaType) {
-    case 'TvSeries':
-      return `/tv/${item.tmdbId}`
-    case 'TvSeason':
-      return item.seriesTmdbId != null && item.seasonNumber != null
-        ? `/tv/${item.seriesTmdbId}/season/${item.seasonNumber}`
-        : '/tv'
-    case 'TvEpisode':
-      return item.seriesTmdbId != null && item.seasonNumber != null && item.episodeNumber != null
-        ? `/tv/${item.seriesTmdbId}/season/${item.seasonNumber}/episode/${item.episodeNumber}`
-        : '/tv'
-    default:
-      return `/movies/${item.tmdbId}`
-  }
 }
 
 export function UserMovieCard({

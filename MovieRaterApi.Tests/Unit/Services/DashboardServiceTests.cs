@@ -259,6 +259,8 @@ public class DashboardServiceTests
 
         result.BiggestDisagreement.Should().NotBeNull();
         result.BiggestDisagreement!.Title.Should().Be("Disagree");
+        result.BiggestDisagreement.LowestRating.Should().Be(1);
+        result.BiggestDisagreement.HighestRating.Should().Be(10);
         result.AverageDisagreement.Should().Be(9.0);
     }
 
@@ -287,6 +289,59 @@ public class DashboardServiceTests
 
         result.CurrentStreak.Should().Be(3);
         result.LongestStreak.Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 0)]
+    public async Task GetDashboardAsync_KeepsStreakAlive_UntilTheCurrentWeekIsOver(
+        int weeksSinceLastSession,
+        int expected
+    )
+    {
+        var ids = SeedGroupWithUsers(2, "member");
+        var movieId = SeedMovie(1, "Movie");
+        var lastWatched = GetMondayOfWeek(DateTime.UtcNow).AddDays(-7 * weeksSinceLastSession);
+        SeedSession(ids[0], movieId, ids[1], lastWatched);
+        SeedSession(ids[0], movieId, ids[1], lastWatched.AddDays(-7));
+
+        var result = await _sut.GetDashboardAsync(ids[1], ids[0]);
+
+        result.CurrentStreak.Should().Be(expected);
+        result.LongestStreak.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetDashboardAsync_DescribesHighlights_WithPosterAndLinkData()
+    {
+        var ids = SeedGroupWithUsers(2, "member");
+        var movieId = SeedMovie(42, "Movie");
+        var seriesId = SeedSeries(100, "Series");
+        var episodeId = SeedEpisode(SeedSeason(seriesId, 2), 2, 3);
+        _db.Movies.Single(m => m.Id == movieId).PosterUrl = "movie.jpg";
+        _db.TvSeries.Single(m => m.Id == seriesId).PosterUrl = "series.jpg";
+        _db.TvEpisodes.Single(m => m.Id == episodeId).PosterUrl = "still.jpg";
+        _db.SaveChanges();
+        SeedRating(SeedSession(ids[0], movieId, ids[1], DateTime.UtcNow), ids[1], 5);
+        SeedRating(SeedSession(ids[0], episodeId, ids[1], DateTime.UtcNow), ids[1], 9.5);
+        SeedSeriesRating(seriesId, ids[1], 8, ids[0]);
+
+        var result = await _sut.GetDashboardAsync(ids[1], ids[0]);
+
+        var episode = result.HighestRatedMovie!;
+        episode.MediaType.Should().Be(MediaType.TvEpisode);
+        episode.PosterUrl.Should().Be("series.jpg");
+        episode.SeriesTmdbId.Should().Be(100);
+        episode.SeasonNumber.Should().Be(2);
+        episode.EpisodeNumber.Should().Be(3);
+
+        var movie = result.LowestRatedMovie!;
+        movie.MediaType.Should().Be(MediaType.Movie);
+        movie.TmdbId.Should().Be(42);
+        movie.PosterUrl.Should().Be("movie.jpg");
+        movie.SeriesTmdbId.Should().BeNull();
+
+        result.HighestRatedSeries!.PosterUrl.Should().Be("series.jpg");
     }
 
     [Fact]

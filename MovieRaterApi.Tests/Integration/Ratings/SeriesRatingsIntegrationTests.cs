@@ -247,6 +247,14 @@ public class SeriesRatingsIntegrationTests : IAsyncLifetime
             .StatusCode.Should()
             .Be(HttpStatusCode.BadRequest);
 
+        var dashboard = await _client.GetFromJsonAsync<DashboardResponseDto>(
+            $"/api/dashboard/{groupId}"
+        );
+        dashboard!.HighestRatedMovie!.TmdbId.Should().Be(27205);
+        dashboard.LowestRatedMovie!.MediaType.Should().Be(MediaType.TvEpisode);
+        dashboard.LowestRatedMovie.SeriesTmdbId.Should().Be(SeriesTmdbId);
+        dashboard.LowestRatedMovie.EpisodeNumber.Should().Be(1);
+
         Authenticate(aliceToken);
         var lowest = await ListAsync("mediaType=TvSeries&sort=Lowest");
         lowest.Items.Select(i => i.GroupId).Should().Equal(null, groupId);
