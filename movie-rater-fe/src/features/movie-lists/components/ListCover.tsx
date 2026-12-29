@@ -6,7 +6,7 @@ const GRADIENTS = [
   'from-emerald-500/70 to-teal-400/10',
   'from-blue-500/70 to-indigo-400/10',
   'from-violet-500/70 to-fuchsia-400/10',
-  'from-amber-500/70 to-yellow-400/10',
+  'from-amber-500/70 to-gold/10',
   'from-rose-500/70 to-pink-400/10',
   'from-cyan-500/70 to-sky-400/10',
 ]

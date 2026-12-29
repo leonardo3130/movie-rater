@@ -38,7 +38,7 @@ export function TvShowCard({ show, index = 0 }: TvShowCardProps) {
           <MoviePoster src={show.posterUrl} alt={show.title} />
           <div className="absolute top-2 right-2">
             <Badge variant="secondary" className="flex items-center gap-1 text-xs">
-              <Star className="size-3 fill-yellow-500 text-yellow-500" />
+              <Star className="size-3 fill-gold text-gold" />
               {show.voteAverage.toFixed(1)}
             </Badge>
           </div>
@@ -72,13 +72,13 @@ export function TvShowCard({ show, index = 0 }: TvShowCardProps) {
               }
             >
               <Bookmark
-                className={cn('size-3.5', isInWatchlist && 'fill-yellow-400 text-yellow-400')}
+                className={cn('size-3.5', isInWatchlist && 'fill-gold text-gold')}
               />
             </button>
           </div>
         </div>
         <div className="space-y-0.5">
-          <p className="text-sm font-medium leading-tight text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+          <p className="text-sm font-medium leading-tight text-foreground line-clamp-2 group-hover:text-gold transition-colors">
             {show.title}
           </p>
           {year && <p className="text-xs text-muted-foreground">{year}</p>}

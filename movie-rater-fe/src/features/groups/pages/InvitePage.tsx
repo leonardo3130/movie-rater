@@ -106,7 +106,7 @@ export function InvitePage() {
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="inviteeUsername">{t('groups.invite.partnerUsername')}</Label>
+              <Label htmlFor="inviteeUsername">{t('groups.invite.inviteeUsername')}</Label>
               <Controller
                 name="inviteeUsername"
                 control={control}

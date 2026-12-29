@@ -48,8 +48,8 @@ export function WatchlistPage() {
   return (
     <div className="p-6 space-y-8">
       <div className="flex items-center gap-3">
-        <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-yellow-400/10">
-          <Bookmark className="size-5 text-yellow-400" />
+        <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold/10">
+          <Bookmark className="size-5 text-gold" />
         </div>
         <div>
           <h1 className="text-2xl font-bold">{t('userMovie.watchlist.heading')}</h1>

@@ -106,7 +106,7 @@ export function MovieDetailsDialog() {
               <div className="p-6 space-y-6 min-w-0">
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex items-center gap-2">
-                    <Star className="size-5 fill-yellow-500 text-yellow-500" />
+                    <Star className="size-5 fill-gold text-gold" />
                     <span className="font-semibold text-lg">{movie.voteAverage.toFixed(1)}</span>
                     <span className="text-xs text-muted-foreground">
                       {t('movies.details.votes', { count: formatNumber(movie.voteCount) })}

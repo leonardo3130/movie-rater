@@ -52,7 +52,7 @@ export function UserMovieCard({
           <MoviePoster src={item.posterUrl} alt={item.title} />
           <div className="absolute top-2 right-2">
             <Badge variant="secondary" className="flex items-center gap-1 text-xs">
-              <Star className="size-3 fill-yellow-500 text-yellow-500" />
+              <Star className="size-3 fill-gold text-gold" />
               {item.voteAverage.toFixed(1)}
             </Badge>
           </div>
@@ -66,7 +66,7 @@ export function UserMovieCard({
           </div>
         </div>
         <div className="space-y-0.5">
-          <p className="text-sm font-medium leading-tight text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+          <p className="text-sm font-medium leading-tight text-foreground line-clamp-2 group-hover:text-gold transition-colors">
             {item.title}
           </p>
           {item.mediaType === 'TvEpisode' ? (

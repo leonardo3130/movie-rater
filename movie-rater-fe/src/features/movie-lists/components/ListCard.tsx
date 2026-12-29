@@ -32,7 +32,7 @@ export function ListCard({ list, index = 0, onEdit, onDelete }: ListCardProps) {
         <ListCover id={list.id} name={list.name} movieCount={list.movieCount} />
 
         <div className="p-3 space-y-1">
-          <p className="font-heading text-sm font-medium leading-snug text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+          <p className="font-heading text-sm font-medium leading-snug text-foreground line-clamp-1 group-hover:text-gold transition-colors">
             {list.name}
           </p>
           {list.description && (
