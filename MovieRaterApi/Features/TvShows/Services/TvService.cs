@@ -5,6 +5,7 @@ using MovieRaterApi.Data.Entities;
 using MovieRaterApi.Features.Movies.DTOs;
 using MovieRaterApi.Features.Movies.Mapping;
 using MovieRaterApi.Features.Shared.Interfaces;
+using MovieRaterApi.Features.Shared.Persistence;
 using MovieRaterApi.Features.TvShows.DTOs;
 using MovieRaterApi.Features.TvShows.Interfaces;
 using MovieRaterApi.Features.TvShows.Mapping;
@@ -136,7 +137,10 @@ public class TvService : ITvService
 
         var dto = TvShowMapper.ToDetails(details, posterUrl, backdropUrl, config.SecureBaseUrl);
 
-        await UpsertSeriesAsync(details, posterUrl, backdropUrl, ct);
+        await _db.RetryOnConcurrentInsertAsync(
+            () => UpsertSeriesAsync(details, posterUrl, backdropUrl, ct),
+            _logger
+        );
 
         await _mediaEnrichment.EnrichAsync(dto, ct);
 
@@ -174,7 +178,10 @@ public class TvService : ITvService
 
         var dto = TvShowMapper.ToSeasonDetails(season, posterUrl, tmdbId, config.SecureBaseUrl);
 
-        await UpsertSeasonAsync(series, season, config.SecureBaseUrl, ct);
+        await _db.RetryOnConcurrentInsertAsync(
+            () => UpsertSeasonAsync(series, season, config.SecureBaseUrl, ct),
+            _logger
+        );
 
         await _mediaEnrichment.EnrichAsync(dto, ct);
 
@@ -284,6 +291,7 @@ public class TvService : ITvService
         CancellationToken ct
     )
     {
+        var genreIds = await _db.GetOrAddGenreIdsAsync(details.Genres, _logger, ct);
         var releaseDate = ParseDate(details.FirstAirDate);
         var lastAirDate = ParseDate(details.LastAirDate);
 
@@ -345,29 +353,10 @@ public class TvService : ITvService
             );
         }
 
-        foreach (var tmdbGenre in details.Genres)
+        foreach (var genreId in genreIds)
         {
-            var genre = await _db.Genres.FirstOrDefaultAsync(g => g.TmdbId == tmdbGenre.Id, ct);
-
-            if (genre is null)
-            {
-                genre = new Genre
-                {
-                    Id = Guid.NewGuid(),
-                    TmdbId = tmdbGenre.Id,
-                    Name = tmdbGenre.Name,
-                };
-                _db.Genres.Add(genre);
-            }
-
-            var alreadyLinked = existing.MediaGenres.Any(mg => mg.GenreId == genre.Id);
-
-            if (!alreadyLinked)
-            {
-                _db.MediaGenres.Add(
-                    new MediaGenre { MediaId = existing.Id, GenreId = genre.Id }
-                );
-            }
+            if (existing.MediaGenres.All(mg => mg.GenreId != genreId))
+                _db.MediaGenres.Add(new MediaGenre { MediaId = existing.Id, GenreId = genreId });
         }
 
         await _db.SaveChangesAsync(ct);

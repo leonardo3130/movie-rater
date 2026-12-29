@@ -396,6 +396,147 @@ public class TvShowsIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Fact]
+    public async Task GetMovie_ShouldCacheEachGenreOnce_WhenNewMoviesAreOpenedTogether()
+    {
+        const int movies = 12;
+        await AuthenticateAsync("racemovies");
+        TmdbGenre[] genres =
+        [
+            new() { Id = 18, Name = "Drama" },
+            new() { Id = 35, Name = "Comedy" },
+            new() { Id = 80, Name = "Crime" },
+        ];
+        // Holds every request until all of them are about to write.
+        var together = new Rendezvous(movies);
+        _tmdbMock
+            .Setup(t =>
+                t.GetMovieDetailsAsync(
+                    It.IsAny<TmdbMovieDetailsQuery>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                (TmdbMovieDetailsQuery query, CancellationToken _) =>
+                    new TmdbMovieDetails
+                    {
+                        Id = query.MovieId,
+                        Title = $"Movie {query.MovieId}",
+                        // TMDB does not list genres in a fixed order
+                        Genres = query.MovieId % 2 == 0 ? [.. genres] : [.. genres.Reverse()],
+                    }
+            );
+        _tmdbMock
+            .Setup(t =>
+                t.GetMovieCreditsAsync(
+                    It.IsAny<TmdbMovieCreditsQuery>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new TmdbCreditsResponse());
+        _tmdbMock
+            .Setup(t =>
+                t.GetMovieVideosAsync(
+                    It.IsAny<TmdbMovieVideosQuery>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(async () =>
+            {
+                await together.ArriveAsync();
+                return new TmdbVideosResponse();
+            });
+
+        var responses = await Task.WhenAll(
+            Enumerable.Range(1, movies).Select(id => _client.GetAsync($"/api/movies/{id}"))
+        );
+
+        responses.Select(r => r.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.OK);
+        (await _db.Movies.CountAsync()).Should().Be(movies);
+        (await _db.Genres.CountAsync()).Should().Be(genres.Length);
+        (await _db.MediaGenres.CountAsync()).Should().Be(movies * genres.Length);
+    }
+
+    [Fact]
+    public async Task GetSeriesAndSeason_ShouldCacheThemOnce_WhenOpenedTogether()
+    {
+        const int requests = 8;
+        await AuthenticateAsync("raceseries");
+        var seriesTogether = new Rendezvous(requests);
+        var seasonTogether = new Rendezvous(requests);
+        _tmdbMock
+            .Setup(t =>
+                t.GetTvShowDetailsAsync(
+                    It.IsAny<TmdbTvDetailsQuery>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(async () =>
+            {
+                await seriesTogether.ArriveAsync();
+                return new TmdbTvShowDetails
+                {
+                    Id = 1396,
+                    Name = "Breaking Bad",
+                    Genres = [new TmdbGenre { Id = 18, Name = "Drama" }],
+                };
+            });
+        _tmdbMock
+            .Setup(t =>
+                t.GetTvSeasonAsync(It.IsAny<TmdbTvSeasonQuery>(), It.IsAny<CancellationToken>())
+            )
+            .Returns(async () =>
+            {
+                await seasonTogether.ArriveAsync();
+                return new TmdbTvSeasonDetails
+                {
+                    Id = 3572,
+                    SeasonNumber = 1,
+                    Episodes =
+                    [
+                        new TmdbTvEpisodeSummary { Id = 62085, EpisodeNumber = 1, Name = "Pilot" },
+                    ],
+                };
+            });
+
+        var series = await Task.WhenAll(
+            Enumerable.Range(0, requests).Select(_ => _client.GetAsync("/api/tv/1396"))
+        );
+        var seasons = await Task.WhenAll(
+            Enumerable.Range(0, requests).Select(_ => _client.GetAsync("/api/tv/1396/seasons/1"))
+        );
+
+        series.Select(r => r.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.OK);
+        seasons.Select(r => r.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.OK);
+        (await _db.TvSeries.CountAsync()).Should().Be(1);
+        (await _db.MediaGenres.CountAsync()).Should().Be(1);
+        (await _db.TvSeasons.CountAsync()).Should().Be(1);
+        (await _db.TvEpisodes.CountAsync()).Should().Be(1);
+    }
+
+    /// <summary>Lets everybody through once the expected number of callers has arrived.</summary>
+    private sealed class Rendezvous(int expected)
+    {
+        private readonly TaskCompletionSource _everybodyArrived = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        private int _arrived;
+
+        public Task ArriveAsync()
+        {
+            if (Interlocked.Increment(ref _arrived) == expected)
+                _everybodyArrived.SetResult();
+            return _everybodyArrived.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+    }
+
+    private async Task AuthenticateAsync(string username) =>
+        _client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue(
+                "Bearer",
+                await RegisterAndGetTokenAsync(username, $"{username}@test.com")
+            );
+
     private async Task<string> RegisterAndGetTokenAsync(string username, string email)
     {
         _client.DefaultRequestHeaders.Authorization = null;
