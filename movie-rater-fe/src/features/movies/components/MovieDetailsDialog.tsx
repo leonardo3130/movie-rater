@@ -252,9 +252,7 @@ export function MovieDetailsDialog() {
                       <h3 className="font-heading text-sm font-medium text-muted-foreground mb-3">{t('movies.details.recommendations')}</h3>
                       <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none max-w-full">
                         {recs.results.slice(0, 10).map((recMovie, i) => (
-                          <div key={recMovie.tmdbId} className="w-[120px] shrink-0" onClick={handleClose}>
-                            <MovieCard movie={recMovie} index={i} />
-                          </div>
+                          <MovieCard key={recMovie.tmdbId} movie={recMovie} index={i} />
                         ))}
                       </div>
                     </div>
