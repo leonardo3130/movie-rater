@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertTriangle, Search } from 'lucide-react'
+import { AlertTriangle, Search, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -16,8 +16,9 @@ import { useI18n } from '@src/i18n/use-i18n'
 import { useDebouncedValue } from '@src/hooks/use-debounced-value'
 import type { AdminInvitationDto, InvitationStatus } from '@src/types/admin'
 import { useAdminInvitations } from '../hooks/use-admin-invitations'
+import { DeleteInvitationDialog } from './DeleteInvitationDialog'
 
-const STATUSES: InvitationStatus[] = ['Pending', 'Accepted', 'Expired', 'Revoked']
+const STATUSES: InvitationStatus[] = ['Pending', 'Accepted', 'Expired', 'Revoked', 'Declined']
 const ALL = 'all'
 const PAGE_SIZE = 100
 // Matches the API's maximum `limit`.
@@ -28,6 +29,7 @@ const STATUS_STYLES: Record<InvitationStatus, string> = {
   Accepted: 'bg-emerald-500/15 text-emerald-500',
   Expired: 'bg-muted text-muted-foreground',
   Revoked: 'bg-destructive/15 text-destructive',
+  Declined: 'bg-destructive/15 text-destructive',
 }
 
 function StatusBadge({ status }: { status: InvitationStatus }) {
@@ -41,6 +43,7 @@ function StatusBadge({ status }: { status: InvitationStatus }) {
 
 function InvitationRow({ invitation }: { invitation: AdminInvitationDto }) {
   const { t, formatDate } = useI18n()
+  const [deleting, setDeleting] = useState(false)
   const date = (value: string) => formatDate(value, { dateStyle: 'medium' })
   const acceptedBySomeoneElse =
     invitation.acceptedByUsername && invitation.acceptedByUsername !== invitation.inviteeUsername
@@ -61,6 +64,22 @@ function InvitationRow({ invitation }: { invitation: AdminInvitationDto }) {
           {invitation.effectiveStatus === 'Expired' &&
             ` · ${t('admin.invitations.expired', { date: date(invitation.expiresAt) })}`}
         </span>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="-mr-2 text-muted-foreground hover:text-destructive"
+          aria-label={t('admin.invitations.deleteAria', {
+            invitee: invitation.inviteeUsername ?? invitation.inviteeEmail,
+          })}
+          onClick={() => setDeleting(true)}
+        >
+          <Trash2 />
+        </Button>
+        <DeleteInvitationDialog
+          invitation={invitation}
+          open={deleting}
+          onOpenChange={setDeleting}
+        />
       </div>
 
       <div className="grid gap-1 text-sm sm:grid-cols-2">

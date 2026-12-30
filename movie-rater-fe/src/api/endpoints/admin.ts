@@ -28,6 +28,10 @@ export function getAdminGroups() {
   return client.get<AdminGroupDto[]>('/api/admin/groups').then((r) => r.data)
 }
 
+export function deleteAdminInvitation(id: string) {
+  return client.delete<void>(`/api/admin/invitations/${id}`).then((r) => r.data)
+}
+
 export function getAdminInvitations(query: AdminInvitationQuery) {
   return client
     .get<AdminInvitationListResponseDto>('/api/admin/invitations', { params: query })

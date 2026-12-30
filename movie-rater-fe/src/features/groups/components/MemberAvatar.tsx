@@ -5,14 +5,17 @@ interface MemberAvatarProps {
   userId: string
   username: string
   className?: string
+  /** Set when the name is written next to it, so it is not announced twice */
+  decorative?: boolean
 }
 
-export function MemberAvatar({ userId, username, className }: MemberAvatarProps) {
+export function MemberAvatar({ userId, username, className, decorative }: MemberAvatarProps) {
   const color = useMemberColor(userId)
 
   return (
     <span
       title={username}
+      aria-hidden={decorative}
       className={cn(
         'flex size-8 shrink-0 items-center justify-center rounded-lg text-base font-extrabold text-background',
         color,

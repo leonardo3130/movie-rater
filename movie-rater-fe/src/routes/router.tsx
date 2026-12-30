@@ -11,8 +11,8 @@ import { TvEpisodePage } from '../features/tvshows/pages/TvEpisodePage'
 import { AppLayout } from '../features/layout/components/AppLayout'
 import { FavoritesPage } from '../features/user-movie/pages/FavoritesPage'
 import { WatchlistPage } from '../features/user-movie/pages/WatchlistPage'
-import { InvitePage } from '../features/groups/pages/InvitePage'
-import { AcceptInvitePage } from '../features/groups/pages/AcceptInvitePage'
+import { GroupsPage } from '../features/groups/pages/GroupsPage'
+import { JoinGroupPage } from '../features/groups/pages/JoinGroupPage'
 import { WatchHistoryPage } from '../features/movies/pages/WatchHistoryPage'
 import { WatchSessionDetailPage } from '../features/movies/pages/WatchSessionDetailPage'
 import { RatingsPage } from '../features/ratings/pages/RatingsPage'
@@ -34,6 +34,10 @@ export const router = createBrowserRouter([
   {
     path: '/reset-password',
     element: <ResetPasswordPage />,
+  },
+  {
+    path: '/invite/accept',
+    element: <JoinGroupPage />,
   },
   {
     element: <ProtectedRoute />,
@@ -98,12 +102,12 @@ export const router = createBrowserRouter([
             element: <RatingsPage />,
           },
           {
-            path: '/invite',
-            element: <InvitePage />,
+            path: '/groups',
+            element: <GroupsPage />,
           },
           {
-            path: '/invite/accept',
-            element: <AcceptInvitePage />,
+            path: '/invite',
+            element: <Navigate to="/groups" replace />,
           },
           {
             element: <AdminRoute />,
