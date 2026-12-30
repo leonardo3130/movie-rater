@@ -23,7 +23,8 @@ interface GroupMenuProps {
 
 export function GroupMenu({ group, isOwner, onSelect }: GroupMenuProps) {
   const { t } = useI18n()
-  const actions: GroupMenuAction[] = ['members', 'rename']
+  const actions: GroupMenuAction[] = ['members']
+  if (isOwner) actions.push('rename')
   // Whoever is alone can only delete the group
   if (group.users.length > 1) actions.push('leave')
   if (isOwner) actions.push('delete')
