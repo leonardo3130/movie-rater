@@ -161,7 +161,8 @@ Unique constraint
 (GroupId, UserId)
 ```
 
-Whoever creates a group owns it. Every group has exactly one owner, who has to
+Whoever creates a group owns it. Only the owner can rename or delete the group and
+remove members. Every group has exactly one owner, who has to
 hand the group over before leaving.
 
 ---
