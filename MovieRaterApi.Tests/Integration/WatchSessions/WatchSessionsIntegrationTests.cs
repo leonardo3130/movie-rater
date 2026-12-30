@@ -414,9 +414,9 @@ public class WatchSessionsIntegrationTests : IAsyncLifetime
                 partnerResult!.AccessToken
             );
 
-        var acceptResponse = await _client.PostAsJsonAsync(
-            "/api/groups/invite/accept",
-            new AcceptInvitationRequestDto { InviteToken = inviteResult!.InviteToken }
+        var acceptResponse = await _client.PostAsync(
+            $"/api/groups/invitations/{inviteResult!.InvitationId}/accept",
+            null
         );
         acceptResponse.EnsureSuccessStatusCode();
 

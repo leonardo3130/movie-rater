@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -31,22 +29,19 @@ public class GroupServiceTests
         _currentUserMock.Setup(u => u.Username).Returns("user");
     }
 
-    private static string HashToken(string rawToken)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
-        return Convert.ToBase64String(bytes);
-    }
-
     [Fact]
     public async Task CreateGroup_ShouldCreateGroup_WhenValid()
     {
         var userId = _currentUserMock.Object.UserId;
+        _db.Users.Add(new User { Id = userId, Username = "user", Email = "user@test.com" });
+        await _db.SaveChangesAsync();
 
-        var request = new CreateGroupRequest { GroupName = "group1" };
+        var request = new CreateGroupRequest { GroupName = " group1 " };
 
         var result = await _sut.CreateGroup(request);
 
         result.Name.Should().Be("group1");
+        result.Users.Single().Role.Should().Be(GroupRole.Owner);
         _db.UserGroups.Should().Contain(ug => ug.UserId == userId && ug.GroupId == result.Id);
     }
 
@@ -108,7 +103,7 @@ public class GroupServiceTests
     }
 
     [Fact]
-    public async Task DeleteGroup_ShouldDeleteGroup_WhenUserIsMember()
+    public async Task DeleteGroup_ShouldDeleteGroup_WhenUserIsOwner()
     {
         var groupId = SeedGroup(withCurrentUserAsMember: true);
 
@@ -187,6 +182,7 @@ public class GroupServiceTests
                     Id = Guid.NewGuid(),
                     GroupId = groupId,
                     UserId = _currentUserMock.Object.UserId,
+                    Role = GroupRole.Owner,
                 }
             );
         }

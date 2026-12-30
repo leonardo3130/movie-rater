@@ -13,16 +13,19 @@ namespace MovieRaterApi.Features.Admin.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly IAdminStatsService _adminStatsService;
+    private readonly IAdminInvitationService _adminInvitationService;
     private readonly IAdminAccessService _adminAccessService;
     private readonly ICurrentUser _currentUser;
 
     public AdminController(
         IAdminStatsService adminStatsService,
+        IAdminInvitationService adminInvitationService,
         IAdminAccessService adminAccessService,
         ICurrentUser currentUser
     )
     {
         _adminStatsService = adminStatsService;
+        _adminInvitationService = adminInvitationService;
         _adminAccessService = adminAccessService;
         _currentUser = currentUser;
     }
@@ -69,5 +72,13 @@ public class AdminController : ControllerBase
     {
         var result = await _adminStatsService.GetInvitationsAsync(_currentUser.UserId, query);
         return Ok(result);
+    }
+
+    [HttpDelete("invitations/{id:guid}")]
+    [Authorize(Policy = AdminPolicies.AdminOnly)]
+    public async Task<IActionResult> DeleteInvitation(Guid id)
+    {
+        await _adminInvitationService.DeleteAsync(_currentUser.UserId, id);
+        return NoContent();
     }
 }

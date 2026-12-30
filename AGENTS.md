@@ -4,8 +4,8 @@
 
 **Working title:** Movie Rater
 
-A production-quality full-stack application that allows couples to track movies
-they've watched together, rate them independently, write reviews, and visualize
+A production-quality full-stack application that allows groups of people to track
+movies they've watched together, rate them independently, write reviews, and visualize
 statistics together.
 
 The goal is to build software that resembles what would be developed inside a
@@ -132,18 +132,74 @@ UpdatedAt
 
 ---
 
-## Couple
+## Group
 
 ```
 Id
-
-User1Id
-User2Id
+Name
 
 CreatedAt
 ```
 
-Exactly two users.
+Any number of users.
+
+---
+
+## UserGroup
+
+```
+Id
+
+UserId
+GroupId
+Role                 (Owner, Member)
+```
+
+Unique constraint
+
+```
+(GroupId, UserId)
+```
+
+Whoever creates a group owns it. Every group has exactly one owner, who has to
+hand the group over before leaving.
+
+---
+
+## Invitation
+
+An invitation for one registered user, answered inside the app.
+
+```
+Id
+
+GroupId
+InviterUserId
+InviteeEmail
+Status               (Pending, Accepted, Expired, Revoked, Declined)
+ExpiresAt
+AcceptedByUserId
+
+CreatedAt
+```
+
+---
+
+## GroupInviteLink
+
+The shareable link of a group, at most one per group. Anyone who has it can join,
+after registering if needed. The token must never be logged.
+
+```
+Id
+
+GroupId
+Token
+CreatedByUserId
+
+CreatedAt
+ExpiresAt
+```
 
 ---
 
@@ -368,7 +424,15 @@ Future flags may include
 - Login
 - JWT
 - Refresh Tokens
-- Invite Partner
+
+---
+
+## Groups
+
+- Create, rename, delete
+- Invite by username or with a link
+- Accept / decline invitations
+- Leave, remove members, transfer ownership
 
 ---
 
@@ -414,7 +478,7 @@ session refers to a TV episode.
 
 ## Ratings
 
-Each partner can
+Each member can
 
 - rate
 - edit rating
@@ -547,7 +611,7 @@ Examples
 
 - User registration
 - Login
-- Couple invitation
+- Group invitation
 - Rating a movie
 - Creating a watch session
 - Dashboard statistics
@@ -643,6 +707,7 @@ Preferred structure:
 Features
 │
 ├── Authentication
+├── Groups
 ├── Movies
 ├── TvShows
 ├── WatchSessions

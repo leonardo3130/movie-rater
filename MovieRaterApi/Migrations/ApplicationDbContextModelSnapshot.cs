@@ -62,6 +62,42 @@ namespace MovieRaterApi.Migrations
                     b.ToTable("Groups");
                 });
 
+            modelBuilder.Entity("MovieRaterApi.Data.Entities.GroupInviteLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("GroupId")
+                        .IsUnique();
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("GroupInviteLinks");
+                });
+
             modelBuilder.Entity("MovieRaterApi.Data.Entities.Invitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -80,11 +116,6 @@ namespace MovieRaterApi.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("InviteTokenHash")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("InviteeEmail")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -101,9 +132,6 @@ namespace MovieRaterApi.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AcceptedByUserId");
-
-                    b.HasIndex("InviteTokenHash")
-                        .IsUnique();
 
                     b.HasIndex("InviteeEmail");
 
@@ -446,14 +474,20 @@ namespace MovieRaterApi.Migrations
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GroupId");
-
                     b.HasIndex("UserId");
+
+                    b.HasIndex("GroupId", "UserId")
+                        .IsUnique();
 
                     b.ToTable("UserGroups");
                 });
@@ -596,6 +630,25 @@ namespace MovieRaterApi.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.HasDiscriminator().HasValue(1);
+                });
+
+            modelBuilder.Entity("MovieRaterApi.Data.Entities.GroupInviteLink", b =>
+                {
+                    b.HasOne("MovieRaterApi.Data.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MovieRaterApi.Data.Entities.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Group");
                 });
 
             modelBuilder.Entity("MovieRaterApi.Data.Entities.Invitation", b =>

@@ -696,7 +696,6 @@ public class AdminStatsServiceTests
                 GroupId = groupId,
                 InviterUserId = inviterId,
                 InviteeEmail = inviteeEmail,
-                InviteTokenHash = Guid.NewGuid().ToString(),
                 Status = status,
                 ExpiresAt = expiresAt,
                 CreatedAt = createdAt ?? DateTime.UtcNow,
