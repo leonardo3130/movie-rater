@@ -55,7 +55,7 @@ public class GroupService : IGroupService
     public async Task<GroupDto> ChangeGroupName(Guid groupId, string newName)
     {
         var userId = _currentUser.UserId;
-        await _db.GetMembershipAsync(groupId, userId, _logger);
+        await _db.GetOwnerMembershipAsync(groupId, userId, _logger);
 
         var group = await _db.Groups.FirstAsync(g => g.Id == groupId);
         group.Name = newName.Trim();

@@ -121,13 +121,13 @@ docker compose run --rm api dotnet ef database update
 
 ## Groups and invitations
 
-Whoever creates a group owns it. Every member can invite, rename the group and see its invite link.
+Whoever creates a group owns it. Every member can invite and see the invite link; only the owner can rename the group and remove members.
 
 | Endpoint (under `/api/groups`)                | Who            | Description                                                                 |
 | --------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
 | `GET /`, `GET /{id}`                          | Members        | Groups with members, their `role` and the `pendingInvitations`              |
 | `POST /`                                      | Everyone       | Create a group: `groupName`                                                 |
-| `PATCH /{id}/change-name`                     | Members        | Rename                                                                      |
+| `PATCH /{id}/change-name`                     | Owner          | Rename                                                                      |
 | `DELETE /{id}`                                | Owner          | Delete the group with all its watch sessions and ratings                    |
 | `POST /{id}/leave`                            | Members        | Leave. The owner has to hand the group over first                           |
 | `DELETE /{id}/members/{userId}`               | Owner          | Remove a member. Also turns off the invite link                             |

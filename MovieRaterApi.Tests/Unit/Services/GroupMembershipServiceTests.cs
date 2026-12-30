@@ -80,11 +80,15 @@ public class GroupMembershipServiceTests
     }
 
     [Fact]
-    public async Task Member_CanRename_ButNotDeleteRemoveOrTransfer()
+    public async Task Member_CannotRenameDeleteRemoveOrTransfer()
     {
         var sut = As(_member);
 
-        (await sut.ChangeGroupName(_groupId, " Renamed ")).Name.Should().Be("Renamed");
+        await FluentActions
+            .Awaiting(() => sut.ChangeGroupName(_groupId, "Renamed"))
+            .Should()
+            .ThrowAsync<ForbiddenException>();
+        _db.Groups.Single().Name.Should().Be("Group");
         await FluentActions
             .Awaiting(() => sut.DeleteGroup(_groupId))
             .Should()
@@ -98,6 +102,12 @@ public class GroupMembershipServiceTests
             .Should()
             .ThrowAsync<ForbiddenException>();
         _db.UserGroups.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Owner_CanRename()
+    {
+        (await As(_owner).ChangeGroupName(_groupId, " Renamed ")).Name.Should().Be("Renamed");
     }
 
     [Fact]

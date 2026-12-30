@@ -71,6 +71,7 @@ public class GroupServiceTests
                 Id = Guid.NewGuid(),
                 GroupId = groupId,
                 UserId = _currentUserMock.Object.UserId,
+                Role = GroupRole.Owner,
             }
         );
         _db.SaveChanges();
