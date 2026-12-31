@@ -1,97 +1,60 @@
-import { DialogContent, Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { useCreateGroup } from "../hooks/use-create-group";
-import { createGroupSchema, type CreateGroupFormValues } from "../schemas/create-group.schema";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Plus } from "lucide-react";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { useGroupsStore } from "@/src/stores/groups-store";
-import { useQueryClient } from "@tanstack/react-query";
-import { useI18n } from '@src/i18n/use-i18n';
+import { useState } from 'react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import type { GroupDto } from '@src/types/groups'
+import { useI18n } from '@src/i18n/use-i18n'
+import { useCreateGroup } from '../hooks/use-create-group'
+import { GroupNameForm } from './GroupNameForm'
+import { InviteDialog } from './InviteDialog'
 
 interface CreateGroupDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSuccess?: (sessionId: string) => void
 }
-export function CreateGroupDialog({ open, onOpenChange, onSuccess }: CreateGroupDialogProps) {
-  const createGroup = useCreateGroup();
-  const addGroup = useGroupsStore(s => s.createGroup);
-  const queryClient = useQueryClient();
-  const { t } = useI18n();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<CreateGroupFormValues>({
-    resolver: zodResolver(createGroupSchema),
-  })
+/** Creates a group, then goes straight to inviting people into it. */
+export function CreateGroupDialog({ open, onOpenChange }: CreateGroupDialogProps) {
+  const { t } = useI18n()
+  const createGroup = useCreateGroup()
+  const [created, setCreated] = useState<GroupDto | null>(null)
+  const [inviting, setInviting] = useState(false)
 
-  const onSubmit = (values: CreateGroupFormValues) => {
+  const handleSubmit = (groupName: string) =>
     createGroup.mutate(
+      { groupName },
       {
-        groupName: values.groupName,
-      },
-      {
-        onSuccess: (data) => {
-          addGroup(data);
+        onSuccess: (group) => {
+          setCreated(group)
           onOpenChange(false)
-          queryClient.invalidateQueries({ queryKey: ['user-groups'] })
-          if (onSuccess) onSuccess(data.id)
+          setInviting(true)
         },
       },
     )
-  }
-
-  const pending = isSubmitting || createGroup.isPending
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[30vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t('groups.createDialog.title')}</DialogTitle>
-          <DialogDescription>
-            {t('groups.createDialog.description')}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="watchedAt" className="flex items-center gap-1.5">
-              <Mail className="size-3.5 text-muted-foreground" />
-              {t('groups.createDialog.groupName')}
-            </Label>
-            <Input
-              id="watchedAt"
-              type="text"
-              aria-invalid={!!errors.groupName}
-              {...register('groupName')}
-            />
-            {errors.groupName && (
-              <p className="text-xs text-destructive">{errors.groupName.message}</p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              disabled={pending}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" size="sm" disabled={pending}>
-              {pending && <Loader2 className="size-4 animate-spin" />}
-              <Plus className="size-4" />
-              {t('groups.createDialog.create')}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>);
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('groups.nameDialog.createTitle')}</DialogTitle>
+            <DialogDescription>{t('groups.nameDialog.createDescription')}</DialogDescription>
+          </DialogHeader>
+          <GroupNameForm
+            submitLabel={t('groups.create')}
+            pending={createGroup.isPending}
+            onSubmit={handleSubmit}
+            onCancel={() => onOpenChange(false)}
+          />
+        </DialogContent>
+      </Dialog>
+      {created && (
+        <InviteDialog group={created} justCreated open={inviting} onOpenChange={setInviting} />
+      )}
+    </>
+  )
 }

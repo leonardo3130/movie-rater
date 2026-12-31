@@ -1,4 +1,4 @@
-export type InvitationStatus = 'Pending' | 'Accepted' | 'Expired' | 'Revoked'
+export type InvitationStatus = 'Pending' | 'Accepted' | 'Expired' | 'Revoked' | 'Declined'
 
 export type InvitationIssue =
   | 'ExpiredButPending'
@@ -47,6 +47,7 @@ export interface AdminOverviewResponseDto {
     accepted: number
     expired: number
     revoked: number
+    declined: number
     expiredButStillPending: number
     acceptanceRatePercent: number
   }

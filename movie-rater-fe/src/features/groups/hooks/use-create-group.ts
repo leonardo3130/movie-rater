@@ -1,24 +1,13 @@
-import { useMutation } from "@tanstack/react-query";
-import {
-  createGroup,
-} from "@src/api/endpoints/group.ts"
-import type { CreateGroupRequest } from "@/src/types/groups";
-import { toast } from "sonner";
-import { useGroupsStore } from "@/src/stores/groups-store";
-import { t } from "@src/stores/locale-store";
-import { getApiErrorMessage } from '@src/api/errors'
+import { createGroup } from '@src/api/endpoints/group'
+import { useGroupsStore } from '@src/stores/groups-store'
+import { useGroupAction } from './use-group-action'
 
+/** The new group becomes the current one. */
 export function useCreateGroup() {
-  const addGroupToStore = useGroupsStore(s => s.createGroup);
+  const setCurrentGroup = useGroupsStore((s) => s.setCurrentGroup)
 
-  return useMutation({
-    mutationFn: (request: CreateGroupRequest) => createGroup(request),
-    onSuccess: (data) => {
-      addGroupToStore(data);
-      toast.success(t('groups.toast.groupCreated', { name: data.name }));
-    },
-    onError: (error: unknown) => {
-      toast.error(getApiErrorMessage(error, t('groups.toast.createFailed')))
-    }
-  });
+  return useGroupAction(createGroup, {
+    failed: 'groups.toast.createFailed',
+    onSuccess: (group) => setCurrentGroup(group.id),
+  })
 }

@@ -1,37 +1,15 @@
-import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { Loader2 } from 'lucide-react'
 import { useAuthStore } from '../stores/auth-store'
-import { getCurrentUser } from '../api/endpoints/auth'
 import { buildLoginUrl } from './redirect'
+import { useSessionBoot } from './use-session-boot'
 
 export function ProtectedRoute() {
   const location = useLocation()
   const status = useAuthStore((s) => s.status)
-  const accessToken = useAuthStore((s) => s.accessToken)
-  const setUser = useAuthStore((s) => s.setUser)
-  const clear = useAuthStore((s) => s.clear)
-  const [booting, setBooting] = useState(status === 'idle')
+  const booting = useSessionBoot()
 
-  useEffect(() => {
-    if (status !== 'idle' || !accessToken) {
-      setBooting(false)
-      return
-    }
-
-    getCurrentUser()
-      .then((user) => {
-        setUser(user)
-      })
-      .catch(() => {
-        clear()
-      })
-      .finally(() => {
-        setBooting(false)
-      })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (status === 'unauthenticated' && !booting) {
+  if (status === 'unauthenticated') {
     return <Navigate to={buildLoginUrl(location.pathname + location.search)} replace />
   }
 

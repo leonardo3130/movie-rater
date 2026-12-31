@@ -1,24 +1,9 @@
-
 import { useQuery } from '@tanstack/react-query'
-import { useGroupsStore } from '@/src/stores/groups-store'
-import { useEffect } from 'react'
-import { getGroups } from '@/src/api/endpoints/group'
+import { getGroups } from '@src/api/endpoints/group'
 
 export function useGroups() {
-  const setGroups = useGroupsStore((s) => s.setGroups)
-
-  const query = useQuery({
+  return useQuery({
     queryKey: ['user-groups'],
-    queryFn: getGroups
+    queryFn: getGroups,
   })
-
-  useEffect(() => {
-    if (query.data) {
-      setGroups(
-        structuredClone(query.data)
-      )
-    }
-  }, [query.data, setGroups])
-
-  return query
 }

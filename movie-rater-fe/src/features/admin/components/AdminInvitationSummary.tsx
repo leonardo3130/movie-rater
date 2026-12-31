@@ -23,6 +23,7 @@ export function AdminInvitationSummary({
               accepted: stats.accepted,
               expired: stats.expired,
               revoked: stats.revoked,
+              declined: stats.declined,
             })}
           </p>
         </div>

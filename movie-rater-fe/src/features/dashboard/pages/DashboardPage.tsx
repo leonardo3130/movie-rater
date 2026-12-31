@@ -4,6 +4,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { DashboardResponseDto } from '@src/types/dashboard'
 import { useI18n } from '@src/i18n/use-i18n'
+import { useGroupsStore } from '@src/stores/groups-store'
+import { CreateGroupDialog } from '../../groups/components/CreateGroupDialog'
 import { useGroups } from '../../groups/hooks/use-groups'
 import { CinemaHero } from '../components/CinemaHero'
 import { PageMessage } from '../../layout/components/PageMessage'
@@ -17,9 +19,11 @@ import { useDashboard } from '../hooks/use-dashboard'
 
 export function DashboardPage() {
   const { t } = useI18n()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const selectedId = useGroupsStore((s) => s.currentGroup)
+  const setSelectedId = useGroupsStore((s) => s.setCurrentGroup)
   const groups = useGroups()
-  // Opens on the first group, so there is something to see right away
+  // Opens on the last group used, or on the first one, so there is something to see right away
   const group = groups.data?.find((g) => g.id === selectedId) ?? groups.data?.[0]
   const dashboard = useDashboard(group?.id ?? null)
   const failed = groups.isError ? groups : dashboard.isError ? dashboard : null
@@ -42,9 +46,7 @@ export function DashboardPage() {
             title={t('dashboard.noGroups')}
             description={t('dashboard.noGroupsDescription')}
             action={
-              <Link to="/invite" className={buttonVariants()}>
-                {t('dashboard.createGroup')}
-              </Link>
+              <Button onClick={() => setCreating(true)}>{t('dashboard.createGroup')}</Button>
             }
           />
         ) : dashboard.data ? (
@@ -57,6 +59,7 @@ export function DashboardPage() {
           </div>
         )}
       </div>
+      <CreateGroupDialog open={creating} onOpenChange={setCreating} />
     </div>
   )
 }

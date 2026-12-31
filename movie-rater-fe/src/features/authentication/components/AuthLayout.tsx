@@ -24,7 +24,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           <PopcornLogo className="h-9" />
           {t('app.brand')}
         </p>
-        <h1 className="mt-7 text-4xl leading-none font-extrabold tracking-[-0.035em] text-balance">
+        <h1 className="mt-7 text-4xl leading-none font-extrabold tracking-[-0.035em] text-balance break-words">
           {title}
         </h1>
         {subtitle && <p className="mt-2.5 text-base text-muted-foreground">{subtitle}</p>}
