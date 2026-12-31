@@ -7,6 +7,7 @@ import { useNavItems } from '../hooks/use-nav-items'
 import { BrandLink } from './BrandLink'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { MobileNav } from './MobileNav'
+import { NavBadge } from './NavBadge'
 import { UserMenu } from './UserMenu'
 
 export function TopBar() {
@@ -40,6 +41,7 @@ export function TopBar() {
               }
             >
               {t(item.labelKey)}
+              <NavBadge count={item.count} />
             </NavLink>
           ))}
         </nav>

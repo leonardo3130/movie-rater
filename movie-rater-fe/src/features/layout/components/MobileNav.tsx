@@ -10,6 +10,7 @@ import { useI18n } from '@src/i18n/use-i18n'
 import { useLogout } from '../hooks/use-logout'
 import { useNavItems } from '../hooks/use-nav-items'
 import { BrandLink } from './BrandLink'
+import { NavBadge } from './NavBadge'
 import { UserAvatar } from './UserAvatar'
 
 /** Navigation for screens too narrow to fit every link in the top bar. */
@@ -17,6 +18,7 @@ export function MobileNav() {
   const [open, setOpen] = useState(false)
   const user = useAuthStore((s) => s.user)
   const navItems = useNavItems()
+  const waiting = navItems.reduce((sum, item) => sum + item.count, 0)
   const logout = useLogout()
   const { t } = useI18n()
   const close = () => setOpen(false)
@@ -24,9 +26,12 @@ export function MobileNav() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
-        render={<Button variant="ghost" size="icon" className="-ml-2" aria-label={t('nav.openMenu')} />}
+        render={<Button variant="ghost" size="icon" className="relative -ml-2" aria-label={waiting > 0 ? `${t('nav.openMenu')}, ${t('nav.pendingInvitations', { count: waiting })}` : t('nav.openMenu')} />}
       >
         <Menu className="size-5" />
+        {waiting > 0 && (
+          <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-gold" />
+        )}
       </SheetTrigger>
       <SheetContent side="left" className="gap-0 overflow-y-auto">
         <SheetTitle className="sr-only">{t('nav.primary')}</SheetTitle>
@@ -48,6 +53,7 @@ export function MobileNav() {
               }
             >
               {t(item.labelKey)}
+              <NavBadge count={item.count} />
             </NavLink>
           ))}
         </nav>

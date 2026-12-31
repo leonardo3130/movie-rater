@@ -5,6 +5,8 @@ export interface NavItem {
   path: string
 }
 
+export const GROUPS_PATH = '/groups'
+
 export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.dashboard', path: '/dashboard' },
   { labelKey: 'nav.movies', path: '/movies' },
@@ -14,7 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { labelKey: 'nav.ratings', path: '/ratings' },
   { labelKey: 'nav.favorites', path: '/favorites' },
   { labelKey: 'nav.watchlist', path: '/watchlist' },
-  { labelKey: 'nav.invite', path: '/invite' },
+  { labelKey: 'nav.groups', path: GROUPS_PATH },
 ]
 
 export const ADMIN_NAV_ITEM: NavItem = { labelKey: 'nav.admin', path: '/admin' }
