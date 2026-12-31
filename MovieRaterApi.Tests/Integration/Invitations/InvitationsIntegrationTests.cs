@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MovieRaterApi.Data;
+using MovieRaterApi.Data.Entities;
 using MovieRaterApi.Features.Authentication.DTOs;
 using MovieRaterApi.Features.Groups.DTOs;
 using MovieRaterApi.Features.Users.DTOs;
@@ -101,21 +102,7 @@ public class InvitationsIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AcceptInvitation_ShouldReturn404_WhenTokenInvalid()
-    {
-        var user2 = await RegisterUser("invitee4", "invitee4@example.com", "Password123!");
-
-        _client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", user2.AccessToken);
-
-        var request = new AcceptInvitationRequestDto { InviteToken = "invalid-token" };
-        var response = await _client.PostAsJsonAsync("/api/auth/invite/accept", request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task InvitePartner_ShouldReturnInviteToken()
+    public async Task Invite_ShouldReturnInvitation()
     {
         var user1 = await RegisterUser("inviter", "inviter@example.com", "Password123!");
         await RegisterUser("invitee", "invitee@example.com", "Password123!");
@@ -146,8 +133,7 @@ public class InvitationsIntegrationTests : IAsyncLifetime
 
         var result = await response.Content.ReadFromJsonAsync<InvitationResponseDto>();
         result.Should().NotBeNull();
-        result!.InviteToken.Should().NotBeNullOrWhiteSpace();
-        result.InvitationId.Should().NotBeEmpty();
+        result!.InvitationId.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -262,42 +248,170 @@ public class InvitationsIntegrationTests : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    // [Fact]
-    // public async Task AcceptInvitation_ShouldJoinGroup()
-    // {
-    //     var user1 = await RegisterUser("inviter3", "inviter3@example.com", "Password123!");
-    //     var user2 = await RegisterUser("invitee3", "invitee3@example.com", "Password123!");
-    //
-    //     // fai la richiesta loggato come user 1
-    //     _client.DefaultRequestHeaders.Authorization =
-    //         new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", user1.AccessToken);
-    //
-    //     var inviteRequest = new InvitationRequestDto { InviteeEmail = "invitee3@example.com" };
-    //     var inviteResponse = await _client.PostAsJsonAsync("/api/auth/invite", inviteRequest);
-    //     inviteResponse.EnsureSuccessStatusCode();
-    //     var inviteResult = await inviteResponse.Content.ReadFromJsonAsync<InvitationResponseDto>();
-    //
-    //     // fai la richiesta loggato come user 2
-    //     _client.DefaultRequestHeaders.Authorization =
-    //         new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", user2.AccessToken);
-    //
-    //     var acceptRequest = new AcceptInvitationRequestDto
-    //     {
-    //         InviteToken = inviteResult!.InviteToken,
-    //     };
-    //     var acceptResponse = await _client.PostAsJsonAsync(
-    //         "/api/auth/invite/accept",
-    //         acceptRequest
-    //     );
-    //     acceptResponse.EnsureSuccessStatusCode();
-    //
-    //     var meResponse = await _client.GetAsync("/api/auth/me");
-    //     meResponse.EnsureSuccessStatusCode();
-    //     var meResult = await meResponse.Content.ReadFromJsonAsync<UserResponseDto>();
-    //
-    //     meResult!.CoupleId.Should().NotBeNull();
-    //     meResult.Partner.Should().NotBeNull();
-    //     meResult.Partner!.Username.Should().Be("inviter3");
-    // }
-    //
+    private void Authenticate(AuthResponseDto? auth) =>
+        _client.DefaultRequestHeaders.Authorization = auth is null
+            ? null
+            : new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", auth.AccessToken);
+
+    private async Task<InvitationResponseDto> Invite(Guid groupId, string username)
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/api/groups/invite",
+            new InvitationRequestDto { GroupId = groupId, InviteeUsername = username }
+        );
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<InvitationResponseDto>())!;
+    }
+
+    private async Task<List<ReceivedInvitationDto>> Received() =>
+        (await _client.GetFromJsonAsync<List<ReceivedInvitationDto>>("/api/groups/invitations"))!;
+
+    [Fact]
+    public async Task Invitation_CanBeAccepted_FromTheReceivedList()
+    {
+        var owner = await RegisterUser("annie", "annie@example.com", "Password123!");
+        var guest = await RegisterUser("guest", "guest@example.com", "Password123!");
+        var groupId = await CreateGroupAs(owner.AccessToken, "Movie nights");
+        await Invite(groupId, "guest");
+
+        Authenticate(guest);
+        var invitation = (await Received()).Single();
+        invitation.GroupName.Should().Be("Movie nights");
+        invitation.InviterUsername.Should().Be("annie");
+        invitation.MemberCount.Should().Be(1);
+
+        var accepted = await _client.PostAsync(
+            $"/api/groups/invitations/{invitation.Id}/accept",
+            null
+        );
+        accepted.EnsureSuccessStatusCode();
+
+        (await Received()).Should().BeEmpty();
+        var group = await _client.GetFromJsonAsync<GroupDto>($"/api/groups/{groupId}");
+        group!.PendingInvitations.Should().BeEmpty();
+        group
+            .Users.Select(u => (u.Username, u.Role))
+            .Should()
+            .Equal(("annie", GroupRole.Owner), ("guest", GroupRole.Member));
+    }
+
+    [Fact]
+    public async Task Invitation_CanBeDeclined_AndSentAgain()
+    {
+        var owner = await RegisterUser("annie", "annie@example.com", "Password123!");
+        var guest = await RegisterUser("guest", "guest@example.com", "Password123!");
+        var groupId = await CreateGroupAs(owner.AccessToken, "Movie nights");
+        var invitation = await Invite(groupId, "guest");
+
+        Authenticate(guest);
+        var declined = await _client.PostAsync(
+            $"/api/groups/invitations/{invitation.InvitationId}/decline",
+            null
+        );
+        declined.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await Received()).Should().BeEmpty();
+
+        Authenticate(owner);
+        await Invite(groupId, "guest");
+        var group = await _client.GetFromJsonAsync<GroupDto>($"/api/groups/{groupId}");
+        group!.PendingInvitations.Single().InviteeUsername.Should().Be("guest");
+    }
+
+    [Fact]
+    public async Task InviteLink_LetsSomeoneNewRegisterAndJoin()
+    {
+        var owner = await RegisterUser("annie", "annie@example.com", "Password123!");
+        var groupId = await CreateGroupAs(owner.AccessToken, "Movie nights");
+
+        var none = await _client.GetAsync($"/api/groups/{groupId}/invite-link");
+        none.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var created = await _client.PostAsJsonAsync(
+            $"/api/groups/{groupId}/invite-link",
+            new CreateInviteLinkRequestDto()
+        );
+        var link = await created.Content.ReadFromJsonAsync<InviteLinkDto>();
+        var request = new InviteLinkTokenRequestDto { Token = link!.Token };
+
+        Authenticate(null);
+        var previewResponse = await _client.PostAsJsonAsync("/api/groups/join/preview", request);
+        previewResponse.EnsureSuccessStatusCode();
+        var preview = await previewResponse.Content.ReadFromJsonAsync<InviteLinkPreviewDto>();
+        preview!.GroupName.Should().Be("Movie nights");
+        preview.InviterUsername.Should().Be("annie");
+        preview.MemberCount.Should().Be(1);
+        preview.JoinedGroupId.Should().BeNull();
+        (await _client.PostAsJsonAsync("/api/groups/join", request))
+            .StatusCode.Should()
+            .Be(HttpStatusCode.Unauthorized);
+
+        Authenticate(await RegisterUser("newbie", "newbie@example.com", "Password123!"));
+        var joined = await _client.PostAsJsonAsync("/api/groups/join", request);
+        joined.EnsureSuccessStatusCode();
+        (await joined.Content.ReadFromJsonAsync<JoinGroupResponseDto>())!
+            .GroupId.Should()
+            .Be(groupId);
+
+        // Opening the link again is harmless.
+        (await _client.PostAsJsonAsync("/api/groups/join", request)).EnsureSuccessStatusCode();
+        (await _db.UserGroups.CountAsync(ug => ug.GroupId == groupId)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task DeleteGroup_RemovesSessionsAndRatings_AndIsForTheOwnerOnly()
+    {
+        var owner = await RegisterUser("annie", "annie@example.com", "Password123!");
+        var guest = await RegisterUser("guest", "guest@example.com", "Password123!");
+        var groupId = await CreateGroupAs(owner.AccessToken, "Movie nights");
+        var now = DateTime.UtcNow;
+        var movie = new Movie { Id = Guid.NewGuid(), TmdbId = 1, Title = "Movie" };
+        var series = new TvSeries { Id = Guid.NewGuid(), TmdbId = 2, Title = "Series" };
+        var session = new WatchSession
+        {
+            Id = Guid.NewGuid(),
+            GroupId = groupId,
+            MediaId = movie.Id,
+            CreatedByUserId = owner.User.Id,
+            WatchedAt = now,
+        };
+        _db.AddRange(
+            movie,
+            series,
+            session,
+            new Rating
+            {
+                Id = Guid.NewGuid(),
+                WatchSessionId = session.Id,
+                UserId = owner.User.Id,
+                RatingValue = 8,
+            },
+            new MediaRating
+            {
+                Id = Guid.NewGuid(),
+                GroupId = groupId,
+                MediaId = series.Id,
+                UserId = owner.User.Id,
+                RatingValue = 9,
+            },
+            new UserGroup
+            {
+                Id = Guid.NewGuid(),
+                GroupId = groupId,
+                UserId = guest.User.Id,
+            }
+        );
+        await _db.SaveChangesAsync();
+
+        Authenticate(guest);
+        var forbidden = await _client.DeleteAsync($"/api/groups/{groupId}");
+        Authenticate(owner);
+        var deleted = await _client.DeleteAsync($"/api/groups/{groupId}");
+
+        forbidden.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _db.Groups.CountAsync()).Should().Be(0);
+        (await _db.WatchSessions.CountAsync()).Should().Be(0);
+        (await _db.Ratings.CountAsync()).Should().Be(0);
+        (await _db.MediaRatings.CountAsync()).Should().Be(0);
+        (await _db.Media.CountAsync()).Should().Be(2);
+    }
 }

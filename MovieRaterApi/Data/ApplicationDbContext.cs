@@ -24,6 +24,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<UserMedia> UserMedias => Set<UserMedia>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
+    public DbSet<GroupInviteLink> GroupInviteLinks => Set<GroupInviteLink>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
     public DbSet<MovieList> MovieLists => Set<MovieList>();
     public DbSet<MediaListMedia> MediaListMedias => Set<MediaListMedia>();
@@ -52,6 +53,8 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<UserGroup>(entity =>
         {
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(e => new { e.GroupId, e.UserId }).IsUnique();
             entity
                 .HasOne(e => e.Group)
                 .WithMany(g => g.UserGroups)
@@ -224,9 +227,7 @@ public class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.InviteeEmail).IsRequired().HasMaxLength(255);
-            entity.Property(e => e.InviteTokenHash).IsRequired().HasMaxLength(100);
             entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
-            entity.HasIndex(e => e.InviteTokenHash).IsUnique();
             entity.HasIndex(e => e.InviteeEmail);
             entity
                 .HasOne(e => e.InviterUser)
@@ -237,6 +238,24 @@ public class ApplicationDbContext : DbContext
                 .HasOne(e => e.AcceptedByUser)
                 .WithMany()
                 .HasForeignKey(e => e.AcceptedByUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<GroupInviteLink>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Token).IsRequired().HasMaxLength(100);
+            entity.HasIndex(e => e.Token).IsUnique();
+            entity.HasIndex(e => e.GroupId).IsUnique();
+            entity
+                .HasOne(e => e.Group)
+                .WithMany()
+                .HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity
+                .HasOne(e => e.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

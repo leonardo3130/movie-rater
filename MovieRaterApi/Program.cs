@@ -169,6 +169,21 @@ builder.Services.AddRateLimiter(options =>
                 }
             )
     );
+
+    // Invite link previews need no account, so they get their own per-IP limit.
+    options.AddPolicy(
+        "invite-preview",
+        context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 30,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }
+            )
+    );
 });
 
 builder.Services.AddFluentValidationAutoValidation();
@@ -188,6 +203,8 @@ builder.Services.AddScoped<IRatedItemService, RatedItemService>();
 builder.Services.AddScoped<IUserMovieService, UserMovieService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IGroupService, GroupService>();
+builder.Services.AddScoped<IGroupInviteLinkService, GroupInviteLinkService>();
+builder.Services.AddScoped<IAdminInvitationService, AdminInvitationService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<IMovieListService, MovieListService>();
 builder.Services.AddScoped<IUserSuggestionService, UserSuggestionService>();

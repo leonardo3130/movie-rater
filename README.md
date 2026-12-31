@@ -1,6 +1,6 @@
 # Movie Rater API
 
-A production-quality full-stack application for couples to track movies, rate them, and write reviews.
+A production-quality full-stack application for groups of people to track movies, rate them, and write reviews.
 
 ## Prerequisites
 
@@ -119,6 +119,31 @@ Then apply them:
 docker compose run --rm api dotnet ef database update
 ```
 
+## Groups and invitations
+
+Whoever creates a group owns it. Every member can invite and see the invite link; only the owner can rename the group and remove members.
+
+| Endpoint (under `/api/groups`)                | Who            | Description                                                                 |
+| --------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| `GET /`, `GET /{id}`                          | Members        | Groups with members, their `role` and the `pendingInvitations`              |
+| `POST /`                                      | Everyone       | Create a group: `groupName`                                                 |
+| `PATCH /{id}/change-name`                     | Owner          | Rename                                                                      |
+| `DELETE /{id}`                                | Owner          | Delete the group with all its watch sessions and ratings                    |
+| `POST /{id}/leave`                            | Members        | Leave. The owner has to hand the group over first                           |
+| `DELETE /{id}/members/{userId}`               | Owner          | Remove a member. Also turns off the invite link                             |
+| `PUT /{id}/owner`                             | Owner          | Hand the group over: `userId`                                               |
+| `POST /invite`                                | Members        | Invite by username: `groupId`, `inviteeUsername`. Valid for 7 days          |
+| `GET /invitations`                            | Everyone       | The invitations you received and can still accept                           |
+| `POST /invitations/{id}/accept`, `/decline`   | Invited person | Answer an invitation                                                        |
+| `DELETE /invitations/{id}`                    | Owner, sender  | Cancel a pending invitation                                                 |
+| `GET`, `POST /{id}/invite-link`               | Members        | Read (`204` if there is none) or create the link. Valid for 7 days          |
+| `POST /{id}/invite-link` + `regenerate: true` | Owner          | Replace a link that still works                                             |
+| `DELETE /{id}/invite-link`                    | Owner          | Turn the link off                                                           |
+| `POST /join/preview`                          | Anyone         | Group name, inviter and member count for a `token`, even without an account |
+| `POST /join`                                  | Signed in      | Join with a `token`                                                         |
+
+When somebody leaves or is removed, their lists stop being shared with the group; their sessions and ratings stay.
+
 ## Rating a TV series
 
 Movies and episodes are rated per watch session. A whole series is rated once per user and group, with no
@@ -186,7 +211,7 @@ only when the request comes from the Docker network.
 
 ## Admin panel
 
-A read-only admin panel is available at `/admin` for the user IDs listed in the `Admin:UserIds` configuration.
+An admin panel is available at `/admin` for the user IDs listed in the `Admin:UserIds` configuration.
 Everyone else gets `403` from the admin endpoints and never sees the sidebar entry.
 
 To grant yourself access, put your user ID (the `id` returned by `GET /api/auth/me`) in `.env`:
@@ -203,7 +228,8 @@ ADMIN_USER_ID=00000000-0000-0000-0000-000000000000
 | `GET /api/admin/overview`    | Users, active users (24h / 7d / 30d), groups, cached media, watch sessions, ratings, invitation totals.             |
 | `GET /api/admin/activity`    | Daily signups, active users, watch sessions and ratings. `?days=7..365` (default 30).                               |
 | `GET /api/admin/groups`      | Every group with members, session and rating counts, last activity and pending invitations.                         |
-| `GET /api/admin/invitations` | Invitations, newest first. `?status=Pending\|Accepted\|Expired\|Revoked`, `?search=` (email, username, group), `?limit=1..500`. |
+| `GET /api/admin/invitations` | Invitations, newest first. `?status=Pending\|Accepted\|Expired\|Revoked\|Declined`, `?search=` (email, username, group), `?limit=1..500`. |
+| `DELETE /api/admin/invitations/{id}` | Deletes an invitation for good, whatever its status. Whoever accepted it stays in the group. |
 
 Notes:
 

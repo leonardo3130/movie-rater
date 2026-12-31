@@ -9,6 +9,7 @@ public enum InvitationStatus
     Accepted,
     Expired,
     Revoked,
+    Declined,
 }
 
 public class Invitation
@@ -17,7 +18,6 @@ public class Invitation
     public Guid GroupId { get; set; }
     public Guid InviterUserId { get; set; }
     public string InviteeEmail { get; set; } = string.Empty;
-    public string InviteTokenHash { get; set; } = string.Empty;
     public InvitationStatus Status { get; set; }
     public DateTime ExpiresAt { get; set; }
     public Guid? AcceptedByUserId { get; set; }

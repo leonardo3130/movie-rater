@@ -1,17 +1,18 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using MovieRaterApi.Data;
 using MovieRaterApi.Data.Entities;
 using MovieRaterApi.Features.Groups.DTOs;
 using MovieRaterApi.Features.Groups.Interfaces;
 using MovieRaterApi.Features.Shared.Authorization;
+using MovieRaterApi.Features.Shared.Persistence;
 using MovieRaterApi.Infrastructure.Exceptions;
 
 namespace MovieRaterApi.Features.Groups.Services;
 
 public class InvitationService : IInvitationService
 {
+    private static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
+
     private readonly ApplicationDbContext _db;
     private readonly ILogger<InvitationService> _logger;
 
@@ -26,59 +27,34 @@ public class InvitationService : IInvitationService
         InvitationRequestDto request
     )
     {
-        var inviter = await _db.Users.FirstOrDefaultAsync(u => u.Id == inviterUserId);
-        if (inviter is null)
-        {
-            throw new NotFoundException("Inviter user not found.");
-        }
-
-        var invitee = await _db.Users.FirstOrDefaultAsync(u =>
-            u.Username.ToLower() == request.InviteeUsername.ToLower()
-        );
-        if (invitee is null)
-        {
-            throw new NotFoundException("No user found with this username.");
-        }
-
-        if (invitee.Id == inviterUserId)
-        {
-            throw new BadRequestException("You cannot invite yourself.");
-        }
-
         // Only members may invite; otherwise anyone who learned a group id could invite a
         // second account of their own and read the group's data.
-        if (!await _db.IsGroupMemberAsync(request.GroupId, inviterUserId))
-        {
-            _logger.LogWarning(
-                "User {UserId} tried to invite into group {GroupId} without being a member",
-                inviterUserId,
-                request.GroupId
-            );
-            throw new NotFoundException("Group not found.");
-        }
+        await _db.GetMembershipAsync(request.GroupId, inviterUserId, _logger);
 
-        var existingGroups = await _db.UserGroups.AnyAsync(ug =>
-            ug.UserId == invitee.Id && ug.GroupId == request.GroupId
-        );
-        if (existingGroups)
-        {
+        var username = request.InviteeUsername.Trim().ToLower();
+        var invitee = await _db.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == username);
+        if (invitee is null)
+            throw new NotFoundException("No user found with this username.");
+
+        if (invitee.Id == inviterUserId)
+            throw new BadRequestException("You cannot invite yourself.");
+
+        if (await _db.IsGroupMemberAsync(request.GroupId, invitee.Id))
             throw new ConflictException("Invited user is already in the group");
-        }
 
-        var existingInvitation = await _db.Set<Invitation>()
-            .FirstOrDefaultAsync(ci =>
-                ci.InviterUserId == inviterUserId
-                && ci.InviteeEmail == invitee.Email
-                && ci.GroupId == request.GroupId
-                && ci.Status == InvitationStatus.Pending
-            );
-        if (existingInvitation is not null)
-        {
+        var now = DateTime.UtcNow;
+        var pending = await _db
+            .Invitations.Where(i =>
+                i.GroupId == request.GroupId
+                && i.InviteeEmail == invitee.Email
+                && i.Status == InvitationStatus.Pending
+            )
+            .ToListAsync();
+        if (pending.Any(i => i.ExpiresAt > now))
             throw new ConflictException("A pending invitation already exists for this user.");
-        }
 
-        var rawToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        var tokenHash = HashToken(rawToken);
+        foreach (var expired in pending)
+            expired.Status = InvitationStatus.Expired;
 
         var invitation = new Invitation
         {
@@ -86,114 +62,174 @@ public class InvitationService : IInvitationService
             GroupId = request.GroupId,
             InviterUserId = inviterUserId,
             InviteeEmail = invitee.Email,
-            InviteTokenHash = tokenHash,
             Status = InvitationStatus.Pending,
-            ExpiresAt = DateTime.UtcNow.AddDays(7),
-            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = now.Add(Lifetime),
+            CreatedAt = now,
         };
-
-        _db.Set<Invitation>().Add(invitation);
+        _db.Invitations.Add(invitation);
         await _db.SaveChangesAsync();
 
         _logger.LogInformation(
-            "Invitation {InvitationId} created by {InviterUserId} for {InviteeUsername} ({InviteeEmail}) to join {GroupId}",
+            "Invitation {InvitationId} created by {InviterUserId} for user {InviteeUserId} to join {GroupId}",
             invitation.Id,
             inviterUserId,
-            request.InviteeUsername,
-            invitee.Email,
+            invitee.Id,
             request.GroupId
         );
-
-        var encoded = Uri.EscapeDataString(rawToken);
 
         return new InvitationResponseDto
         {
             InvitationId = invitation.Id,
-            InviteToken = encoded,
             ExpiresAt = invitation.ExpiresAt,
         };
     }
 
-    public async Task<AcceptInvitationResponseDto> AcceptInvitationAsync(
-        Guid acceptedByUserId,
-        AcceptInvitationRequestDto request
-    )
+    public async Task<List<ReceivedInvitationDto>> GetReceivedAsync(Guid userId)
     {
-        var acceptedByUser = await _db.Users.FirstOrDefaultAsync(u => u.Id == acceptedByUserId);
-        if (acceptedByUser is null)
-        {
-            throw new NotFoundException("User not found.");
-        }
+        var received =
+            from invitation in _db.Invitations.OpenAt(DateTime.UtcNow)
+            join user in _db.Users on invitation.InviteeEmail equals user.Email
+            // Leaves out the groups deleted in the meantime.
+            join grp in _db.Groups on invitation.GroupId equals grp.Id
+            where user.Id == userId && !grp.UserGroups.Any(ug => ug.UserId == userId)
+            orderby invitation.CreatedAt descending
+            select new ReceivedInvitationDto
+            {
+                Id = invitation.Id,
+                GroupId = grp.Id,
+                GroupName = grp.Name,
+                InviterUsername = invitation.InviterUser.Username,
+                MemberCount = grp.UserGroups.Count(),
+                ExpiresAt = invitation.ExpiresAt,
+            };
 
-        var rawToken = Uri.UnescapeDataString(request.InviteToken);
-        var tokenHash = HashToken(rawToken);
+        return await received.ToListAsync();
+    }
 
-        var invitation = await _db.Set<Invitation>()
-            .FirstOrDefaultAsync(ci => ci.InviteTokenHash == tokenHash);
+    public async Task<JoinGroupResponseDto> AcceptAsync(Guid userId, Guid invitationId)
+    {
+        var groupId = Guid.Empty;
+        await _db.RetryOnConcurrentInsertAsync(
+            async () => groupId = await AcceptOnceAsync(userId, invitationId),
+            _logger
+        );
+        return new JoinGroupResponseDto { GroupId = groupId };
+    }
 
-        if (invitation is null)
-        {
-            throw new NotFoundException("Invalid invitation token.");
-        }
+    private async Task<Guid> AcceptOnceAsync(Guid userId, Guid invitationId)
+    {
+        var invitation = await FindReceivedAsync(userId, invitationId);
+        var isMember = await _db.IsGroupMemberAsync(invitation.GroupId, userId);
 
-        if (invitation.Status != InvitationStatus.Pending)
-        {
-            throw new BadRequestException(
-                $"Invitation is {invitation.Status.ToString().ToLower()} and cannot be accepted."
-            );
-        }
+        // A second click, or having joined through the link meanwhile, is not an error.
+        if (isMember && invitation.Status == InvitationStatus.Accepted)
+            return invitation.GroupId;
 
-        if (invitation.ExpiresAt <= DateTime.UtcNow)
-        {
-            invitation.Status = InvitationStatus.Expired;
-            await _db.SaveChangesAsync();
-            throw new BadRequestException("Invitation has expired.");
-        }
+        await EnsureOpenAsync(invitation);
 
-        if (invitation.InviteeEmail != acceptedByUser.Email)
-        {
-            _logger.LogWarning(
-                "User {UserId} tried to accept invitation {InvitationId} addressed to someone else",
-                acceptedByUserId,
-                invitation.Id
-            );
-            throw new ForbiddenException("This invitation was not sent to you.");
-        }
-
-        if (await _db.IsGroupMemberAsync(invitation.GroupId, acceptedByUserId))
-        {
-            invitation.Status = InvitationStatus.Accepted;
-            invitation.AcceptedByUserId = acceptedByUserId;
-            await _db.SaveChangesAsync();
-            throw new ConflictException("You are already a member of this group.");
-        }
-
-        var userGroup = new UserGroup
-        {
-            Id = Guid.NewGuid(),
-            GroupId = invitation.GroupId,
-            UserId = acceptedByUserId,
-        };
+        if (!await _db.Groups.AnyAsync(g => g.Id == invitation.GroupId))
+            throw new NotFoundException("This group no longer exists.");
 
         invitation.Status = InvitationStatus.Accepted;
-        invitation.AcceptedByUserId = acceptedByUserId;
-
-        _db.UserGroups.Add(userGroup);
+        invitation.AcceptedByUserId = userId;
+        if (!isMember)
+        {
+            _db.UserGroups.Add(
+                new UserGroup
+                {
+                    Id = Guid.NewGuid(),
+                    GroupId = invitation.GroupId,
+                    UserId = userId,
+                    Role = GroupRole.Member,
+                }
+            );
+        }
         await _db.SaveChangesAsync();
 
         _logger.LogInformation(
             "Invitation {InvitationId} accepted by {UserId}, added into group {GroupId}",
             invitation.Id,
-            acceptedByUserId,
-            userGroup.GroupId
+            userId,
+            invitation.GroupId
         );
-
-        return new AcceptInvitationResponseDto { GroupId = userGroup.GroupId };
+        return invitation.GroupId;
     }
 
-    private static string HashToken(string rawToken)
+    public async Task DeclineAsync(Guid userId, Guid invitationId)
     {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
-        return Convert.ToBase64String(bytes);
+        var invitation = await FindReceivedAsync(userId, invitationId);
+        await EnsureOpenAsync(invitation);
+
+        invitation.Status = InvitationStatus.Declined;
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Invitation {InvitationId} declined by {UserId}",
+            invitationId,
+            userId
+        );
+    }
+
+    public async Task CancelAsync(Guid userId, Guid invitationId)
+    {
+        var invitation = await _db.Invitations.FirstOrDefaultAsync(i => i.Id == invitationId);
+        if (invitation is null)
+            throw new NotFoundException("Invitation not found.");
+
+        var membership = await _db.UserGroups.FirstOrDefaultAsync(ug =>
+            ug.GroupId == invitation.GroupId && ug.UserId == userId
+        );
+        if (membership is null)
+            throw new NotFoundException("Invitation not found.");
+
+        if (invitation.InviterUserId != userId && membership.Role != GroupRole.Owner)
+            throw new ForbiddenException(
+                "Only the group owner or whoever sent the invitation can cancel it."
+            );
+
+        await EnsureOpenAsync(invitation);
+
+        invitation.Status = InvitationStatus.Revoked;
+        await _db.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Invitation {InvitationId} cancelled by {UserId}",
+            invitationId,
+            userId
+        );
+    }
+
+    /// <summary>Someone else's invitation gets the same answer as a missing one.</summary>
+    private async Task<Invitation> FindReceivedAsync(Guid userId, Guid invitationId)
+    {
+        var invitation = await _db.Invitations.FirstOrDefaultAsync(i =>
+            i.Id == invitationId && _db.Users.Any(u => u.Id == userId && u.Email == i.InviteeEmail)
+        );
+        if (invitation is null)
+        {
+            _logger.LogWarning(
+                "Invitation {InvitationId} not found or not addressed to user {UserId}",
+                invitationId,
+                userId
+            );
+            throw new NotFoundException("Invitation not found.");
+        }
+
+        return invitation;
+    }
+
+    private async Task EnsureOpenAsync(Invitation invitation)
+    {
+        if (invitation.Status != InvitationStatus.Pending)
+            throw new ConflictException(
+                $"This invitation is already {invitation.Status.ToString().ToLower()}."
+            );
+
+        if (invitation.ExpiresAt <= DateTime.UtcNow)
+        {
+            invitation.Status = InvitationStatus.Expired;
+            await _db.SaveChangesAsync();
+            throw new ConflictException("Invitation has expired.");
+        }
     }
 }

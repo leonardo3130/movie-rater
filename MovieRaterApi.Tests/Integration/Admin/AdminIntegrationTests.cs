@@ -159,9 +159,9 @@ public class AdminIntegrationTests : IAsyncLifetime
 
     private async Task AcceptInvite(InvitationResponseDto invitation)
     {
-        var response = await _client.PostAsJsonAsync(
-            "/api/groups/invite/accept",
-            new AcceptInvitationRequestDto { InviteToken = invitation.InviteToken }
+        var response = await _client.PostAsync(
+            $"/api/groups/invitations/{invitation.InvitationId}/accept",
+            null
         );
         response.EnsureSuccessStatusCode();
     }
@@ -344,11 +344,17 @@ public class AdminIntegrationTests : IAsyncLifetime
         Authenticate(bobby);
         await AcceptInvite(toBobby);
 
-        // Bobby, now a member, invites carol too and carol accepts his invite:
-        // Alice's invitation to carol stays Pending although carol is already in the group.
-        var fromBobby = await Invite(group.Id, "carol");
-        Authenticate(carol);
-        await AcceptInvite(fromBobby);
+        // Older data can hold two open invitations for the same person: carol joined through
+        // Bobby's, so Alice's stays Pending although carol is already in the group.
+        _db.UserGroups.Add(
+            new UserGroup
+            {
+                Id = Guid.NewGuid(),
+                GroupId = group.Id,
+                UserId = carol.User.Id,
+            }
+        );
+        await _db.SaveChangesAsync();
 
         Authenticate(await LoginAsAdmin());
         var result = await _client.GetFromJsonAsync<AdminInvitationListResponseDto>(
@@ -357,5 +363,66 @@ public class AdminIntegrationTests : IAsyncLifetime
 
         var stale = result!.Items.Single(i => i.Id == fromAlice.InvitationId);
         stale.Issues.Should().Contain(AdminInvitationIssues.InviteeAlreadyMember);
+    }
+
+    [Fact]
+    public async Task DeleteInvitation_RemovesPendingInvitation_ForEveryone()
+    {
+        var alice = await RegisterUser("alice");
+        var bobby = await RegisterUser("bobby");
+        Authenticate(alice);
+        var group = await CreateGroup("Movie night");
+        var invitation = await Invite(group.Id, "bobby");
+
+        Authenticate(await LoginAsAdmin());
+        // Fills the overview cache, which the deletion has to drop.
+        var before = await _client.GetFromJsonAsync<AdminOverviewResponseDto>("/api/admin/overview");
+        var response = await _client.DeleteAsync($"/api/admin/invitations/{invitation.InvitationId}");
+        var after = await _client.GetFromJsonAsync<AdminOverviewResponseDto>("/api/admin/overview");
+        var again = await _client.DeleteAsync($"/api/admin/invitations/{invitation.InvitationId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        before!.Invitations.Pending.Should().Be(1);
+        after!.Invitations.Pending.Should().Be(0);
+        again.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        Authenticate(bobby);
+        var received = await _client.GetFromJsonAsync<List<ReceivedInvitationDto>>(
+            "/api/groups/invitations"
+        );
+        received.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DeleteInvitation_KeepsMember_WhenInvitationWasAccepted()
+    {
+        var alice = await RegisterUser("alice");
+        var bobby = await RegisterUser("bobby");
+        Authenticate(alice);
+        var group = await CreateGroup("Movie night");
+        var invitation = await Invite(group.Id, "bobby");
+        Authenticate(bobby);
+        await AcceptInvite(invitation);
+
+        Authenticate(await LoginAsAdmin());
+        var response = await _client.DeleteAsync($"/api/admin/invitations/{invitation.InvitationId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _db.UserGroups.CountAsync(ug => ug.GroupId == group.Id)).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task DeleteInvitation_Returns403_ForRegularUser()
+    {
+        var alice = await RegisterUser("alice");
+        await RegisterUser("bobby");
+        Authenticate(alice);
+        var group = await CreateGroup("Movie night");
+        var invitation = await Invite(group.Id, "bobby");
+
+        var response = await _client.DeleteAsync($"/api/admin/invitations/{invitation.InvitationId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await _db.Invitations.CountAsync()).Should().Be(1);
     }
 }

@@ -3,20 +3,12 @@ using MovieRaterApi.Features.Groups.DTOs;
 
 namespace MovieRaterApi.Features.Groups.Validators;
 
-public class InvitePartnerRequestValidator : AbstractValidator<InvitationRequestDto>
+public class InvitationRequestValidator : AbstractValidator<InvitationRequestDto>
 {
-    public InvitePartnerRequestValidator()
+    public InvitationRequestValidator()
     {
         RuleFor(x => x.GroupId).NotEmpty();
         RuleFor(x => x.InviteeUsername).NotEmpty().MaximumLength(100);
-    }
-}
-
-public class AcceptInvitationRequestValidator : AbstractValidator<AcceptInvitationRequestDto>
-{
-    public AcceptInvitationRequestValidator()
-    {
-        RuleFor(x => x.InviteToken).NotEmpty().MaximumLength(200);
     }
 }
 
@@ -24,6 +16,22 @@ public class CreateGroupRequestValidator : AbstractValidator<CreateGroupRequest>
 {
     public CreateGroupRequestValidator()
     {
-        RuleFor(x => x.GroupName).NotEmpty().MinimumLength(4).MaximumLength(100);
+        RuleFor(x => x.GroupName).NotEmpty().MaximumLength(100);
+    }
+}
+
+public class TransferOwnershipRequestValidator : AbstractValidator<TransferOwnershipRequestDto>
+{
+    public TransferOwnershipRequestValidator()
+    {
+        RuleFor(x => x.UserId).NotEmpty();
+    }
+}
+
+public class InviteLinkTokenRequestValidator : AbstractValidator<InviteLinkTokenRequestDto>
+{
+    public InviteLinkTokenRequestValidator()
+    {
+        RuleFor(x => x.Token).NotEmpty().MaximumLength(100);
     }
 }

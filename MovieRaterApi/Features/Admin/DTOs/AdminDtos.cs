@@ -93,6 +93,7 @@ public class AdminInvitationStatsDto
     public int Accepted { get; set; }
     public int Expired { get; set; }
     public int Revoked { get; set; }
+    public int Declined { get; set; }
 
     // Pending rows whose ExpiresAt has passed; they are counted under Expired as well.
     public int ExpiredButStillPending { get; set; }

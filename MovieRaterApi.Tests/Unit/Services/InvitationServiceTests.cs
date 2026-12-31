@@ -1,8 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
-using Moq;
+using Microsoft.Extensions.Logging.Abstractions;
 using MovieRaterApi.Data;
 using MovieRaterApi.Data.Entities;
 using MovieRaterApi.Features.Groups.DTOs;
@@ -13,514 +10,268 @@ namespace MovieRaterApi.Tests.Unit.Services;
 
 public class InvitationServiceTests
 {
-    private readonly ApplicationDbContext _db;
-    private readonly Mock<ILogger<InvitationService>> _loggerMock;
+    private readonly ApplicationDbContext _db = TestHelpers.CreateInMemoryDbContext();
     private readonly InvitationService _sut;
+    private readonly Guid _groupId = Guid.NewGuid();
+    private readonly Guid _ownerId;
+    private readonly Guid _memberId;
+    private readonly Guid _guestId;
 
     public InvitationServiceTests()
     {
-        _db = TestHelpers.CreateInMemoryDbContext();
-        _loggerMock = new Mock<ILogger<InvitationService>>();
-        _sut = new InvitationService(_db, _loggerMock.Object);
+        _sut = new InvitationService(_db, NullLogger<InvitationService>.Instance);
+        _ownerId = AddUser("owner");
+        _memberId = AddUser("member");
+        _guestId = AddUser("guest");
+        _db.Groups.Add(new Group { Id = _groupId, Name = "Group" });
+        AddToGroup(_ownerId, GroupRole.Owner);
+        AddToGroup(_memberId, GroupRole.Member);
+        _db.SaveChanges();
     }
 
-    private static string HashToken(string rawToken)
+    private Guid AddUser(string name)
     {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
-        return Convert.ToBase64String(bytes);
+        var id = Guid.NewGuid();
+        _db.Users.Add(new User { Id = id, Username = name, Email = $"{name}@test.com" });
+        return id;
     }
 
-    [Fact]
-    public async Task InviteAsync_ShouldCreateInvitation_WhenValid()
-    {
-        var inviterId = Guid.NewGuid();
-        var inviteeId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-
-        _db.Users.AddRange(
-            new User
-            {
-                Id = inviterId,
-                Username = "user1",
-                Email = "user1@example.com",
-            },
-            new User
-            {
-                Id = inviteeId,
-                Username = "user2",
-                Email = "user2@example.com",
-            }
+    private void AddToGroup(Guid userId, GroupRole role) =>
+        _db.UserGroups.Add(
+            new UserGroup { Id = Guid.NewGuid(), GroupId = _groupId, UserId = userId, Role = role }
         );
-        SeedGroupWithMember(groupId, inviterId);
-        await _db.SaveChangesAsync();
 
-        var request = new InvitationRequestDto
-        {
-            GroupId = groupId,
-            InviteeUsername = "user2",
-        };
-
-        var result = await _sut.InviteAsync(inviterId, request);
-
-        result.InvitationId.Should().NotBeEmpty();
-        result.InviteToken.Should().NotBeNullOrWhiteSpace();
-        result.ExpiresAt.Should().BeCloseTo(DateTime.UtcNow.AddDays(7), TimeSpan.FromSeconds(10));
-    }
-
-    [Fact]
-    public async Task InviteAsync_ShouldThrow_WhenInviterNotFound()
+    private Invitation AddInvitation(
+        InvitationStatus status = InvitationStatus.Pending,
+        int expiresInDays = 1,
+        Guid? inviterId = null,
+        Guid? groupId = null
+    )
     {
-        var request = new InvitationRequestDto { InviteeUsername = "partner" };
-
-        await FluentActions
-            .Awaiting(() => _sut.InviteAsync(Guid.NewGuid(), request))
-            .Should()
-            .ThrowAsync<NotFoundException>()
-            .WithMessage("Inviter user not found.");
-    }
-
-    [Fact]
-    public async Task InviteAsync_ShouldThrow_WhenInviteeNotFound()
-    {
-        var inviter = new User
+        var invitation = new Invitation
         {
             Id = Guid.NewGuid(),
-            Username = "user1",
-            Email = "user1@example.com",
+            GroupId = groupId ?? _groupId,
+            InviterUserId = inviterId ?? _ownerId,
+            InviteeEmail = "guest@test.com",
+            Status = status,
+            ExpiresAt = DateTime.UtcNow.AddDays(expiresInDays),
         };
-        _db.Users.Add(inviter);
-        await _db.SaveChangesAsync();
+        _db.Invitations.Add(invitation);
+        _db.SaveChanges();
+        return invitation;
+    }
 
-        var request = new InvitationRequestDto { InviteeUsername = "nonexistent" };
+    private Task<InvitationResponseDto> Invite(Guid inviterId, string username = "guest") =>
+        _sut.InviteAsync(
+            inviterId,
+            new InvitationRequestDto { GroupId = _groupId, InviteeUsername = username }
+        );
 
+    [Fact]
+    public async Task Invite_CreatesInvitation_AndAnyMemberCan()
+    {
+        var result = await Invite(_memberId, " GUEST ");
+
+        var invitation = _db.Invitations.Single();
+        invitation.Id.Should().Be(result.InvitationId);
+        invitation.InviteeEmail.Should().Be("guest@test.com");
+        invitation.InviterUserId.Should().Be(_memberId);
+        invitation.Status.Should().Be(InvitationStatus.Pending);
+        result.ExpiresAt.Should().BeAfter(DateTime.UtcNow.AddDays(6));
+    }
+
+    [Fact]
+    public async Task Invite_RejectsUnknownSelfAndMembers()
+    {
         await FluentActions
-            .Awaiting(() => _sut.InviteAsync(inviter.Id, request))
+            .Awaiting(() => Invite(_ownerId, "nobody"))
             .Should()
             .ThrowAsync<NotFoundException>()
             .WithMessage("No user found with this username.");
-    }
-
-    [Fact]
-    public async Task InviteAsync_ShouldThrow_WhenInvitingYourself()
-    {
-        var userId = Guid.NewGuid();
-        _db.Users.Add(
-            new User
-            {
-                Id = userId,
-                Username = "self",
-                Email = "self@example.com",
-            }
-        );
-        await _db.SaveChangesAsync();
-
-        var request = new InvitationRequestDto { InviteeUsername = "self" };
-
         await FluentActions
-            .Awaiting(() => _sut.InviteAsync(userId, request))
+            .Awaiting(() => Invite(_ownerId, "owner"))
             .Should()
             .ThrowAsync<BadRequestException>()
             .WithMessage("You cannot invite yourself.");
-    }
-
-    [Fact]
-    public async Task InviteAsync_ShouldThrow_WhenAlreadyInTheGroup()
-    {
-        var inviterId = Guid.NewGuid();
-        var inviteeId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        _db.Users.AddRange(
-            new User
-            {
-                Id = inviterId,
-                Username = "user1",
-                Email = "user1@example.com",
-            },
-            new User
-            {
-                Id = inviteeId,
-                Username = "user2",
-                Email = "user2@example.com",
-            }
-        );
-        _db.Groups.Add(
-            new Group
-            {
-                Id = groupId,
-                Name = "g",
-                CreatedAt = DateTime.UtcNow,
-            }
-        );
-        _db.UserGroups.AddRange(
-            new UserGroup
-            {
-                Id = Guid.NewGuid(),
-                UserId = inviterId,
-                GroupId = groupId,
-            },
-            new UserGroup
-            {
-                Id = Guid.NewGuid(),
-                UserId = inviteeId,
-                GroupId = groupId,
-            }
-        );
-
-        await _db.SaveChangesAsync();
-
-        var request = new InvitationRequestDto
-        {
-            InviteeUsername = "user2",
-            GroupId = groupId,
-        };
-
         await FluentActions
-            .Awaiting(() => _sut.InviteAsync(inviterId, request))
+            .Awaiting(() => Invite(_ownerId, "member"))
             .Should()
             .ThrowAsync<ConflictException>()
             .WithMessage("Invited user is already in the group");
+        _db.Invitations.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task InviteAsync_ShouldThrowNotFound_WhenInviterIsNotGroupMember()
+    public async Task Invite_ThrowsNotFound_WhenInviterIsNotMember()
     {
-        var inviterId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        _db.Users.AddRange(
-            new User
-            {
-                Id = inviterId,
-                Username = "attacker",
-                Email = "attacker@example.com",
-            },
-            new User
-            {
-                Id = Guid.NewGuid(),
-                Username = "accomplice",
-                Email = "accomplice@example.com",
-            }
-        );
-        SeedGroupWithMember(groupId, Guid.NewGuid());
-        await _db.SaveChangesAsync();
-
-        var request = new InvitationRequestDto
-        {
-            GroupId = groupId,
-            InviteeUsername = "accomplice",
-        };
-
         await FluentActions
-            .Awaiting(() => _sut.InviteAsync(inviterId, request))
+            .Awaiting(() => Invite(_guestId, "owner"))
             .Should()
             .ThrowAsync<NotFoundException>()
-            .WithMessage("Group not found.");
-
-        _db.Set<Invitation>().Should().BeEmpty();
+            .WithMessage("Group not found");
+        _db.Invitations.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task InviteAsync_ShouldThrow_WhenPendingInvitationExists()
+    public async Task Invite_ThrowsConflict_WhenAnotherMemberAlreadyInvited()
     {
-        var inviterId = Guid.NewGuid();
-        var inviteeId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        SeedGroupWithMember(groupId, inviterId);
-        _db.Users.AddRange(
-            new User
-            {
-                Id = inviterId,
-                Username = "user1",
-                Email = "user1@example.com",
-            },
-            new User
-            {
-                Id = inviteeId,
-                Username = "user2",
-                Email = "user2@example.com",
-            }
-        );
-        _db.Set<Invitation>()
-            .Add(
-                new Invitation
-                {
-                    GroupId = groupId,
-                    InviterUserId = inviterId,
-                    InviteeEmail = "user2@example.com",
-                    Status = InvitationStatus.Pending,
-                }
-            );
-        await _db.SaveChangesAsync();
-
-        var request = new InvitationRequestDto { InviteeUsername = "user2", GroupId = groupId };
+        AddInvitation(inviterId: _ownerId);
 
         await FluentActions
-            .Awaiting(() => _sut.InviteAsync(inviterId, request))
+            .Awaiting(() => Invite(_memberId))
             .Should()
             .ThrowAsync<ConflictException>()
             .WithMessage("A pending invitation already exists for this user.");
     }
 
     [Fact]
-    public async Task AcceptInvitationAsync_ShouldJoinGroup_WhenValid()
+    public async Task Invite_ReplacesAnExpiredInvitation()
     {
-        var inviterId = Guid.NewGuid();
-        var acceptorId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        _db.Users.AddRange(
-            new User
-            {
-                Id = inviterId,
-                Username = "user1",
-                Email = "user1@example.com",
-            },
-            new User
-            {
-                Id = acceptorId,
-                Username = "user2",
-                Email = "user2@example.com",
-            }
-        );
-        _db.Groups.Add(
-            new Group
-            {
-                Id = groupId,
-                Name = "G",
-                CreatedAt = DateTime.UtcNow,
-            }
-        );
-        _db.UserGroups.Add(
-            new UserGroup
-            {
-                Id = Guid.NewGuid(),
-                GroupId = groupId,
-                UserId = inviterId,
-            }
-        );
-        var rawToken = "valid-raw-token";
-        var invitation = new Invitation
-        {
-            Id = Guid.NewGuid(),
-            InviterUserId = inviterId,
-            InviteeEmail = "user2@example.com",
-            InviteTokenHash = HashToken(rawToken),
-            Status = InvitationStatus.Pending,
-            ExpiresAt = DateTime.UtcNow.AddDays(1),
-            GroupId = groupId,
-        };
-        _db.Set<Invitation>().Add(invitation);
-        await _db.SaveChangesAsync();
+        var expired = AddInvitation(expiresInDays: -1);
 
-        var request = new AcceptInvitationRequestDto { InviteToken = rawToken };
+        var result = await Invite(_ownerId);
 
-        await _sut.AcceptInvitationAsync(acceptorId, request);
-
-        invitation.Status.Should().Be(InvitationStatus.Accepted);
-        invitation.AcceptedByUserId.Should().Be(acceptorId);
-        _db.UserGroups.Should().Contain(ug => ug.UserId == acceptorId);
-        _db.UserGroups.Should().Contain(ug => ug.UserId == inviterId);
+        expired.Status.Should().Be(InvitationStatus.Expired);
+        result.InvitationId.Should().NotBe(expired.Id);
+        _db.Invitations.Count(i => i.Status == InvitationStatus.Pending).Should().Be(1);
     }
 
     [Fact]
-    public async Task AcceptInvitationAsync_ShouldThrowConflict_WhenAlreadyMember()
+    public async Task GetReceived_ReturnsOnlyInvitationsThatStillWork()
     {
-        var inviterId = Guid.NewGuid();
-        var acceptorId = Guid.NewGuid();
-        var groupId = Guid.NewGuid();
-        _db.Users.AddRange(
-            new User
-            {
-                Id = inviterId,
-                Username = "user1",
-                Email = "user1@example.com",
-            },
-            new User
-            {
-                Id = acceptorId,
-                Username = "user2",
-                Email = "user2@example.com",
-            }
-        );
-        SeedGroupWithMember(groupId, inviterId);
-        _db.UserGroups.Add(
-            new UserGroup
-            {
-                Id = Guid.NewGuid(),
-                GroupId = groupId,
-                UserId = acceptorId,
-            }
-        );
-        var rawToken = "dup-raw-token";
-        var invitation = new Invitation
-        {
-            Id = Guid.NewGuid(),
-            InviterUserId = inviterId,
-            InviteeEmail = "user2@example.com",
-            InviteTokenHash = HashToken(rawToken),
-            Status = InvitationStatus.Pending,
-            ExpiresAt = DateTime.UtcNow.AddDays(1),
-            GroupId = groupId,
-        };
-        _db.Set<Invitation>().Add(invitation);
-        await _db.SaveChangesAsync();
+        var open = AddInvitation();
+        AddInvitation(expiresInDays: -1);
+        AddInvitation(InvitationStatus.Declined);
+        AddInvitation(groupId: Guid.NewGuid());
+
+        var received = await _sut.GetReceivedAsync(_guestId);
+
+        var dto = received.Single();
+        dto.Id.Should().Be(open.Id);
+        dto.GroupName.Should().Be("Group");
+        dto.InviterUsername.Should().Be("owner");
+        dto.MemberCount.Should().Be(2);
+        (await _sut.GetReceivedAsync(_memberId)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Accept_AddsMember_AndCanBeRepeated()
+    {
+        var invitation = AddInvitation();
+
+        await _sut.AcceptAsync(_guestId, invitation.Id);
+        var again = await _sut.AcceptAsync(_guestId, invitation.Id);
+
+        again.GroupId.Should().Be(_groupId);
+        invitation.Status.Should().Be(InvitationStatus.Accepted);
+        invitation.AcceptedByUserId.Should().Be(_guestId);
+        _db.UserGroups.Single(ug => ug.UserId == _guestId).Role.Should().Be(GroupRole.Member);
+    }
+
+    [Fact]
+    public async Task Accept_DoesNotLetARemovedMemberBackIn()
+    {
+        var invitation = AddInvitation(InvitationStatus.Accepted);
 
         await FluentActions
-            .Awaiting(() =>
-                _sut.AcceptInvitationAsync(
-                    acceptorId,
-                    new AcceptInvitationRequestDto { InviteToken = rawToken }
-                )
-            )
+            .Awaiting(() => _sut.AcceptAsync(_guestId, invitation.Id))
             .Should()
             .ThrowAsync<ConflictException>();
-
-        _db.UserGroups.Count(ug => ug.UserId == acceptorId && ug.GroupId == groupId).Should().Be(1);
-        invitation.Status.Should().Be(InvitationStatus.Accepted);
+        _db.UserGroups.Should().NotContain(ug => ug.UserId == _guestId);
     }
 
-    private void SeedGroupWithMember(Guid groupId, Guid memberId)
+    [Theory]
+    [InlineData(InvitationStatus.Revoked)]
+    [InlineData(InvitationStatus.Declined)]
+    [InlineData(InvitationStatus.Expired)]
+    public async Task AcceptAndDecline_ThrowConflict_WhenNotPending(InvitationStatus status)
     {
-        _db.Groups.Add(
-            new Group
-            {
-                Id = groupId,
-                Name = "G",
-                CreatedAt = DateTime.UtcNow,
-            }
-        );
-        _db.UserGroups.Add(
-            new UserGroup
-            {
-                Id = Guid.NewGuid(),
-                GroupId = groupId,
-                UserId = memberId,
-            }
-        );
+        var invitation = AddInvitation(status);
+
+        await FluentActions
+            .Awaiting(() => _sut.AcceptAsync(_guestId, invitation.Id))
+            .Should()
+            .ThrowAsync<ConflictException>();
+        await FluentActions
+            .Awaiting(() => _sut.DeclineAsync(_guestId, invitation.Id))
+            .Should()
+            .ThrowAsync<ConflictException>();
+        invitation.Status.Should().Be(status);
     }
 
     [Fact]
-    public async Task AcceptInvitationAsync_ShouldThrow_WhenUserNotFound()
+    public async Task Accept_MarksExpired_WhenPastExpiry()
     {
-        var request = new AcceptInvitationRequestDto { InviteToken = "token" };
+        var invitation = AddInvitation(expiresInDays: -1);
 
         await FluentActions
-            .Awaiting(() => _sut.AcceptInvitationAsync(Guid.NewGuid(), request))
+            .Awaiting(() => _sut.AcceptAsync(_guestId, invitation.Id))
             .Should()
-            .ThrowAsync<NotFoundException>()
-            .WithMessage("User not found.");
-    }
-
-    [Fact]
-    public async Task AcceptInvitationAsync_ShouldThrow_WhenTokenInvalid()
-    {
-        var userId = Guid.NewGuid();
-        _db.Users.Add(
-            new User
-            {
-                Id = userId,
-                Username = "user",
-                Email = "user@example.com",
-            }
-        );
-        await _db.SaveChangesAsync();
-
-        var request = new AcceptInvitationRequestDto { InviteToken = "invalid-token" };
-
-        await FluentActions
-            .Awaiting(() => _sut.AcceptInvitationAsync(userId, request))
-            .Should()
-            .ThrowAsync<NotFoundException>()
-            .WithMessage("Invalid invitation token.");
-    }
-
-    [Fact]
-    public async Task AcceptInvitationAsync_ShouldThrow_WhenNotPending()
-    {
-        var acceptor = new User
-        {
-            Id = Guid.NewGuid(),
-            Username = "user",
-            Email = "user@example.com",
-        };
-        _db.Users.Add(acceptor);
-        var rawToken = "raw-token";
-        var invitation = new Invitation
-        {
-            InviteTokenHash = HashToken(rawToken),
-            Status = InvitationStatus.Accepted,
-            ExpiresAt = DateTime.UtcNow.AddDays(1),
-        };
-        _db.Set<Invitation>().Add(invitation);
-        await _db.SaveChangesAsync();
-
-        var request = new AcceptInvitationRequestDto { InviteToken = rawToken };
-
-        await FluentActions
-            .Awaiting(() => _sut.AcceptInvitationAsync(acceptor.Id, request))
-            .Should()
-            .ThrowAsync<BadRequestException>()
-            .WithMessage("Invitation is accepted and cannot be accepted.");
-    }
-
-    [Fact]
-    public async Task AcceptInvitationAsync_ShouldMarkExpired_WhenExpired()
-    {
-        var acceptor = new User
-        {
-            Id = Guid.NewGuid(),
-            Username = "user",
-            Email = "user@example.com",
-        };
-        _db.Users.Add(acceptor);
-        var rawToken = "raw-token";
-        var invitation = new Invitation
-        {
-            InviteTokenHash = HashToken(rawToken),
-            Status = InvitationStatus.Pending,
-            ExpiresAt = DateTime.UtcNow.AddDays(-1),
-        };
-        _db.Set<Invitation>().Add(invitation);
-        await _db.SaveChangesAsync();
-
-        var request = new AcceptInvitationRequestDto { InviteToken = rawToken };
-
-        await FluentActions
-            .Awaiting(() => _sut.AcceptInvitationAsync(acceptor.Id, request))
-            .Should()
-            .ThrowAsync<BadRequestException>()
+            .ThrowAsync<ConflictException>()
             .WithMessage("Invitation has expired.");
-
         invitation.Status.Should().Be(InvitationStatus.Expired);
     }
 
     [Fact]
-    public async Task AcceptInvitationAsync_ShouldThrow_WhenEmailDoesNotMatch()
+    public async Task Accept_ThrowsNotFound_WhenGroupIsGone()
     {
-        var acceptorId = Guid.NewGuid();
-        _db.Users.Add(
-            new User
-            {
-                Id = acceptorId,
-                Username = "user",
-                Email = "other@example.com",
-            }
-        );
-        var rawToken = "raw-token";
-        var invitation = new Invitation
-        {
-            InviteTokenHash = HashToken(rawToken),
-            InviteeEmail = "invited@example.com",
-            Status = InvitationStatus.Pending,
-            ExpiresAt = DateTime.UtcNow.AddDays(1),
-        };
-        _db.Set<Invitation>().Add(invitation);
-        await _db.SaveChangesAsync();
-
-        var request = new AcceptInvitationRequestDto { InviteToken = rawToken };
+        var invitation = AddInvitation(groupId: Guid.NewGuid());
 
         await FluentActions
-            .Awaiting(() => _sut.AcceptInvitationAsync(acceptorId, request))
+            .Awaiting(() => _sut.AcceptAsync(_guestId, invitation.Id))
             .Should()
-            .ThrowAsync<ForbiddenException>()
-            .WithMessage("This invitation was not sent to you.");
+            .ThrowAsync<NotFoundException>()
+            .WithMessage("This group no longer exists.");
+    }
+
+    [Fact]
+    public async Task AcceptAndDecline_ThrowNotFound_WhenAddressedToSomeoneElse()
+    {
+        var invitation = AddInvitation();
+        var strangerId = AddUser("stranger");
+        await _db.SaveChangesAsync();
+
+        await FluentActions
+            .Awaiting(() => _sut.AcceptAsync(strangerId, invitation.Id))
+            .Should()
+            .ThrowAsync<NotFoundException>();
+        await FluentActions
+            .Awaiting(() => _sut.DeclineAsync(strangerId, invitation.Id))
+            .Should()
+            .ThrowAsync<NotFoundException>();
+        invitation.Status.Should().Be(InvitationStatus.Pending);
+    }
+
+    [Fact]
+    public async Task Decline_KeepsThePersonOut()
+    {
+        var invitation = AddInvitation();
+
+        await _sut.DeclineAsync(_guestId, invitation.Id);
+
+        invitation.Status.Should().Be(InvitationStatus.Declined);
+        _db.UserGroups.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Cancel_IsForTheOwnerAndTheSender()
+    {
+        var ofOwner = AddInvitation(inviterId: _ownerId);
+        var ofMember = AddInvitation(inviterId: _memberId);
+
+        await FluentActions
+            .Awaiting(() => _sut.CancelAsync(_memberId, ofOwner.Id))
+            .Should()
+            .ThrowAsync<ForbiddenException>();
+        await FluentActions
+            .Awaiting(() => _sut.CancelAsync(_guestId, ofOwner.Id))
+            .Should()
+            .ThrowAsync<NotFoundException>();
+        await _sut.CancelAsync(_memberId, ofMember.Id);
+        await _sut.CancelAsync(_ownerId, ofOwner.Id);
+
+        ofOwner.Status.Should().Be(InvitationStatus.Revoked);
+        ofMember.Status.Should().Be(InvitationStatus.Revoked);
     }
 }

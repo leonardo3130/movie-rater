@@ -9,7 +9,7 @@ namespace MovieRaterApi.Features.Admin.Services;
 
 public class AdminStatsService : IAdminStatsService
 {
-    private const string OverviewCacheKey = "admin:overview";
+    public const string OverviewCacheKey = "admin:overview";
     private const string ActivityCacheKeyPrefix = "admin:activity:";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
 
@@ -367,6 +367,7 @@ public class AdminStatsService : IAdminStatsService
         var accepted = byStatus.GetValueOrDefault(InvitationStatus.Accepted);
         var expired = byStatus.GetValueOrDefault(InvitationStatus.Expired) + expiredButPending;
         var revoked = byStatus.GetValueOrDefault(InvitationStatus.Revoked);
+        var declined = byStatus.GetValueOrDefault(InvitationStatus.Declined);
 
         return new AdminInvitationStatsDto
         {
@@ -374,8 +375,9 @@ public class AdminStatsService : IAdminStatsService
             Accepted = accepted,
             Expired = expired,
             Revoked = revoked,
+            Declined = declined,
             ExpiredButStillPending = expiredButPending,
-            AcceptanceRatePercent = Percent(accepted, accepted + expired + revoked),
+            AcceptanceRatePercent = Percent(accepted, accepted + expired + revoked + declined),
         };
     }
 
